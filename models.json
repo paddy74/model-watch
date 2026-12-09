@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-08",
- "checked": "2026-12-08",
+ "updated": "2026-12-09",
+ "checked": "2026-12-09",
  "catalog_cursor": 1796749366,
  "providers": [
   {
@@ -1023,6 +1023,13 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-09",
+   "kind": "note",
+   "model": null,
+   "provider": null,
+   "text": "Scheduled update test (to be removed)"
+  },
   {
    "date": "2026-12-08",
    "kind": "note",
