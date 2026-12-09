@@ -65,17 +65,21 @@ Every step is safe to repeat. `build` always gives the same page for the same da
 - **Descriptions and access notes** come from each provider's documentation, with third-party coverage where the provider is silent. Each model card lists its sources.
 - **Not caught by the script:** plan and app changes (what each subscription includes), and models that never reach the catalog. The monthly review below covers those.
 
-## Planned scheduled task (not created yet)
+## Scheduled task
 
-**Interval: weekly, Friday morning.** Major releases have been landing two to four times a month, mostly midweek, so a weekly run keeps the page at most a few days behind. Daily runs would mostly find nothing while still paying for a session each time.
+A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6:37 in the morning, Eastern time, on Claude Sonnet 5.5. It was created on 2026-12-09. Each run starts in a fresh session in Anthropic's cloud and:
 
-Each run starts in a fresh session in Anthropic's cloud, so it needs this repository on GitHub, connected to Claude with permission to push.
+1. Clones `main` and checks out `site` into `site/`.
+2. Runs `check`. If new models are pending, one helper on Claude Haiku 5.5 writes the patch, and `apply` merges it (an empty patch when none deserve a card).
+3. On the first Friday of each month, re-reads the access notes for OpenAI, Anthropic, Google and xAI and patches them only if something changed.
+4. Runs the tests and the build. On failure it stops without pushing.
+5. If the data really changed, commits and pushes `site`, then republishes `site/index.html` to the Model Watch artifact. It never commits to or pushes `main`.
 
-Prompt for the weekly task:
+Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind. Daily runs would mostly find nothing while still paying for a session each time.
 
-> Clone the paddy74/model-watch repository and run `git worktree add site site`. Run `python3 scripts/tracker.py check`. If it prints a number above zero, hand `pending.json` and the patch shape from the README to one helper on the cheapest current model (Claude Haiku 5.5, low effort) with the instruction: keep at most the main new models, fetch one provider documentation page per model, return only the patch. Save its answer as `patch.json` and run `apply`. Then run the tests and the build. If anything in `site/` changed, commit it inside `site/` and push the `site` branch, then republish `site/index.html` to the Model Watch artifact. Never commit to or push `main`. Finish with a three-line summary of what changed. On the first run of each month, also give one helper per primary provider (OpenAI, Anthropic, Google, xAI) that provider's access notes and source links and ask for a patch only if something changed.
+The task's full prompt lives in the task itself; edit it there, not here.
 
-Model choice: the patch step is short extraction and summarizing, which the cheapest model handles. Input is capped by the script (300 characters of description per pending model). Step up one tier only if a patch fails validation twice.
+**Known gap:** a model that the catalog lists only as a variant (for example a free-only listing) is not reported as pending. The monthly review is the backstop.
 
 ## GitHub automation
 
