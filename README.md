@@ -27,6 +27,12 @@ The scheduled run only ever pushes to `site`, so `main` can stay protected. Set 
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/index.html` | site | Built page (this is what gets published) |
 
+## The page
+
+Four tabs: Feed (changes from the last 30 days, at most 12, with a "View all" switch to the full history), Models, Compare, and Providers. A theme button cycles system, light and dark. Icons are from the Lucide set (ISC license), taken from Iconify's package and embedded in `template.html`, so the page loads nothing but its fonts.
+
+A change to `template.html` reaches the live page only when the page is rebuilt and republished. The scheduled task does that only when the data changes, so rebuild and republish by hand after editing the template.
+
 ## Commands
 
 ```
