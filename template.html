@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Watch</title>
+<meta name="claude:search" content="Model Watch is a tracker of current language models from OpenAI, Anthropic, Google, xAI, DeepSeek, Meta and Mistral. Browse model cards, see what changed since your last visit, read how each provider's apps and coding tools differ, and compare two models or two providers side by side. A clean reference page with cards, filters and a comparison table.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout idea: a reference binder. Sticky tab bar, one column on phones, card grid on wide screens. */
+:root{--bg:#f2f5f4;--surface:#fff;--ink:#16211f;--muted:#5a6a67;--line:#d3dbd9;--accent:#0b6e63;--fresh:#b4530a;--fresh-bg:#fdf1e3;--warn:#9a3324;
+--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1514;--surface:#18211f;--ink:#e5edeb;--muted:#93a3a0;--line:#2b3936;--accent:#56c6b6;--fresh:#f0a35a;--fresh-bg:#33261a;--warn:#ef8a78}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1514;--surface:#18211f;--ink:#e5edeb;--muted:#93a3a0;--line:#2b3936;--accent:#56c6b6;--fresh:#f0a35a;--fresh-bg:#33261a;--warn:#ef8a78}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.mono{font-family:var(--mono);font-size:.86em;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 0}
+header h1{font-size:22px;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:12px}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{padding:10px 12px;text-decoration:none;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav .count{background:var(--fresh);color:var(--surface);border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
+</style>
+<header class="wrap">
+  <h1>Model Watch</h1>
+  <p id="stamp"></p>
+</header>
+<nav><div class="wrap">
+  <a href="#whats-new">What's new<span class="count" id="newCount" hidden></span></a>
+  <a href="#models">Models</a>
+  <a href="#compare">Compare</a>
+  <a href="#providers">Providers and tools</a>
+</div></nav>
+
+<style>
+main{padding:18px 16px 48px}
+section[hidden]{display:none}
+h2{font-size:17px;margin:22px 0 10px}
+h2:first-child{margin-top:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card.fresh{border-left:4px solid var(--fresh)}
+.card h3{font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prov{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
+.pill{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.pill.fresh{background:var(--fresh-bg);color:var(--fresh);border-color:transparent}
+.pill.deprecated,.pill.restricted{color:var(--warn);border-color:var(--warn)}
+.pill.tier{border-style:dashed}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.facts div{min-width:0}
+.facts dt{font-size:11px;color:var(--muted)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.btn{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.log{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.log li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.log li:last-child{border-bottom:0}
+.log li>span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.log li.fresh{border-left-color:var(--fresh);background:var(--fresh-bg)}
+.log button{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;text-decoration:underline}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.tools input[type=search],.tools select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+.tools input[type=search]{flex:1 1 180px}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+tr:last-child>*{border-bottom:0}
+th[scope=row]{width:120px;color:var(--muted);font-weight:500;font-size:13px}
+td.diff{background:var(--fresh-bg)}
+.harness{border-top:1px solid var(--line);padding-top:8px}
+.harness b{font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(640px,calc(100% - 24px));max-height:88%}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .body{padding:18px;display:flex;flex-direction:column;gap:10px}
+dialog dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:0}
+dialog dt{color:var(--muted);font-size:13px}
+dialog dd{margin:0;overflow-wrap:anywhere}
+.empty{color:var(--muted);padding:20px 0}
+</style>
+<main class="wrap">
+  <section id="v-whats-new">
+    <h2 id="newHead">Recent changes</h2>
+    <ul class="log" id="log"></ul>
+    <h2>Top model from each provider</h2>
+    <div class="grid" id="flagships"></div>
+  </section>
+
+  <section id="v-models" hidden>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search models" aria-label="Search models">
+      <select id="tierSel" aria-label="Tier"><option value="">All tiers</option><option>flagship</option><option>balanced</option><option>fast</option><option>specialized</option></select>
+      <label class="row"><input type="checkbox" id="retired"> Show retired</label>
+    </div>
+    <div class="tools" id="provChips"></div>
+    <div class="grid" id="modelGrid"></div>
+  </section>
+
+  <section id="v-compare" hidden>
+    <div class="tools">
+      <button class="btn" id="modeModels" aria-pressed="true">Models</button>
+      <button class="btn" id="modeProviders" aria-pressed="false">Providers</button>
+      <select id="cmpA" aria-label="First item"></select>
+      <span class="muted">against</span>
+      <select id="cmpB" aria-label="Second item"></select>
+    </div>
+    <div class="scroll"><table id="cmpTable"></table></div>
+    <p class="muted" style="font-size:13px">Shaded cells differ between the two columns. Prices are US dollars per million tokens.</p>
+  </section>
+
+  <section id="v-providers" hidden>
+    <div class="grid" id="provGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+  </section>
+</main>
+<dialog id="dlg"><div class="body" id="dlgBody"></div></dialog>
+
+<script>
+const DATA = /*DATA*/null;
+const COLORS = {openai:"#3d8f6f",anthropic:"#c9703f",google:"#3f7fd6",xai:"#7d7d86",deepseek:"#5a63d8",meta:"#2a9fc0",mistral:"#d6922a"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const provider = id => DATA.providers.find(p => p.id === id) || {id, name: id};
+const model = id => DATA.models.find(m => m.id === id);
+const tokens = n => n == null ? "Not published" : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 > 5e4 ? 2 : 0).replace(/\.?0+$/, "") + "M" : Math.round(n / 1e3) + "K";
+const money = n => n == null ? null : "$" + (+n).toFixed(n < 1 ? 3 : 2).replace(/\.?0+$/, "");
+const price = m => m.price_in == null ? (m.open_weights ? "Open weights" : "Not published") : `${money(m.price_in)} in / ${money(m.price_out)} out`;
+
+// "New since last visit": the baseline only moves forward when at least 12 hours passed since the last visit,
+// so reopening the page the same day keeps the highlights.
+const fallback = new Date(Date.parse(DATA.updated) - 14 * 864e5).toISOString().slice(0, 10);
+let baseline = fallback;
+try {
+  const s = JSON.parse(localStorage.getItem("modelwatch.seen")) || {seen: fallback, prev: fallback, at: 0};
+  if (Date.now() - s.at > 432e5) { s.prev = s.seen; s.seen = DATA.updated; s.at = Date.now(); localStorage.setItem("modelwatch.seen", JSON.stringify(s)); }
+  baseline = s.prev;
+} catch (e) {}
+const isNew = m => (m.first_seen || "") > baseline;
+const isUpdated = m => !isNew(m) && (m.updated || "") > baseline;
+
+let picked = [];           // model ids chosen for comparison
+let provFilter = new Set();
+let cmpMode = "models";
+
+function chip(pid) { const p = provider(pid); return `<span class="prov"><span class="dot" style="--c:${COLORS[pid] || ""}"></span>${esc(p.name)}</span>`; }
+
+function card(m) {
+  const fresh = isNew(m) ? '<span class="pill fresh">New</span>' : isUpdated(m) ? '<span class="pill fresh">Updated</span>' : "";
+  const status = m.status === "current" ? "" : `<span class="pill ${m.status}">${m.status === "deprecated" ? "Retiring" : esc(m.status)}</span>`;
+  return `<article class="card ${fresh ? "fresh" : ""}">
+    <div class="row">${chip(m.provider)}<span style="flex:1"></span>${fresh}${status}<span class="pill tier">${esc(m.tier)}</span></div>
+    <h3>${esc(m.name)}</h3>
+    <div>${esc(m.best_for)}</div>
+    <dl class="facts mono">
+      <div><dt>Context</dt><dd>${tokens(m.context_tokens)}</dd></div>
+      <div><dt>Price per 1M</dt><dd>${price(m)}</dd></div>
+      <div><dt>Released</dt><dd>${esc(m.released || "Unknown")}</dd></div>
+    </dl>
+    <div class="row">
+      <button class="btn" data-open="${m.id}">Details</button>
+      <button class="btn" data-pick="${m.id}" aria-pressed="${picked.includes(m.id)}">${picked.includes(m.id) ? "In comparison" : "Compare"}</button>
+    </div>
+  </article>`;
+}
+
+function renderNew() {
+  const log = (DATA.changelog || []).slice(0, 40);
+  const fresh = log.filter(e => e.date > baseline).length;
+  $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since you last looked` : "Nothing new since you last looked";
+  $("newCount").hidden = !fresh; $("newCount").textContent = fresh;
+  $("log").innerHTML = log.map(e => `<li class="${e.date > baseline ? "fresh" : ""}"><span class="mono muted">${esc(e.date)}</span>
+    <span>${e.provider ? chip(e.provider) + " " : ""}${e.model && model(e.model) ? `<button data-open="${e.model}">${esc(e.text)}</button>` : esc(e.text)}</span></li>`).join("")
+    || '<li><span></span><span class="muted">No changes recorded yet.</span></li>';
+  const tops = DATA.providers.map(p => DATA.models.find(m => m.provider === p.id && m.tier === "flagship" && m.status === "current")
+    || DATA.models.find(m => m.provider === p.id && m.status === "current")).filter(Boolean);
+  $("flagships").innerHTML = tops.map(card).join("");
+}
+
+function renderModels() {
+  const q = $("q").value.trim().toLowerCase(), tier = $("tierSel").value, retired = $("retired").checked;
+  $("provChips").innerHTML = DATA.providers.map(p => `<button class="btn" data-prov="${p.id}" aria-pressed="${provFilter.has(p.id)}"><span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span> ${esc(p.name)}</button>`).join("");
+  const order = DATA.providers.map(p => p.id);
+  const list = DATA.models.filter(m => (retired || m.status !== "deprecated") && (!tier || m.tier === tier)
+    && (!provFilter.size || provFilter.has(m.provider))
+    && (!q || [m.name, m.api_id, m.best_for, m.notes, provider(m.provider).name].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider) || (b.released || "").localeCompare(a.released || ""));
+  $("modelGrid").innerHTML = list.map(card).join("") || '<p class="empty">No models match. Clear a filter or turn on Show retired.</p>';
+}
+
+const MODEL_ROWS = [["Provider", m => provider(m.provider).name], ["Status", m => m.status], ["Tier", m => m.tier], ["Best for", m => m.best_for],
+  ["Released", m => m.released], ["Context window", m => tokens(m.context_tokens)], ["Longest reply", m => tokens(m.max_output_tokens)],
+  ["Price", price], ["Cached input", m => money(m.price_cached_in)], ["Inputs", m => (m.modalities || []).join(", ")],
+  ["Reasoning effort", m => m.reasoning], ["Open weights", m => m.open_weights ? "Yes" : "No"], ["Where you get it", m => m.access], ["Notes", m => m.notes]];
+const PROV_ROWS = [["In short", p => p.summary], ["Pick it for", p => p.strengths], ["Watch out for", p => p.watch_outs],
+  ["Current models", p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated").map(m => m.name).join(", ")],
+  ["Apps and tools", p => (p.harnesses || []).map(h => `${h.name} (${h.kind}): ${h.note}`).join("\n\n")]];
+
+function renderCompare() {
+  const models = cmpMode === "models";
+  $("modeModels").setAttribute("aria-pressed", models); $("modeProviders").setAttribute("aria-pressed", !models);
+  const items = models ? DATA.models : DATA.providers, rows = models ? MODEL_ROWS : PROV_ROWS;
+  const label = x => models ? `${provider(x.provider).name}: ${x.name}` : x.name;
+  const want = models ? picked : [];
+  [$("cmpA"), $("cmpB")].forEach((sel, i) => {
+    const keep = want[i] || (sel.dataset.mode === cmpMode && sel.value) || (items[i] || items[0]).id;
+    sel.innerHTML = items.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join("");
+    sel.value = keep; sel.dataset.mode = cmpMode;
+  });
+  const a = items.find(x => x.id === $("cmpA").value), b = items.find(x => x.id === $("cmpB").value);
+  $("cmpTable").innerHTML = `<tr><th></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>` + rows.map(([name, get]) => {
+    const va = get(a) ?? "Not published", vb = get(b) ?? "Not published", d = va !== vb ? ' class="diff"' : "";
+    return `<tr><th scope="row">${name}</th><td${d} style="white-space:pre-line">${esc(va)}</td><td${d} style="white-space:pre-line">${esc(vb)}</td></tr>`;
+  }).join("");
+}
+
+function renderProviders() {
+  $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card">
+    <div class="row">${chip(p.id)}</div><h3>${esc(p.name)}</h3><div>${esc(p.summary)}</div>
+    <div><b>Pick it for:</b> ${esc(p.strengths)}</div><div><b>Watch out for:</b> ${esc(p.watch_outs)}</div>
+    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${esc(h.kind)}</span><br>${esc(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source</a>` : ""}</div>`).join("")}
+    <div class="harness row">${DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated").map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>
+  </article>`).join("");
+}
+
+function openModel(id) {
+  const m = model(id), p = provider(m.provider);
+  $("dlgBody").innerHTML = `<div class="row">${chip(m.provider)}<span style="flex:1"></span><button class="btn" id="dlgClose">Close</button></div>
+    <h2 style="margin:0">${esc(m.name)}</h2><div>${esc(m.best_for)}</div>
+    <dl>${MODEL_ROWS.slice(1).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${esc(get(m) ?? "Not published")}</dd>`).join("")}
+    <dt>Model identifier</dt><dd class="mono">${esc(m.api_id || "Not published")}</dd>
+    <dt>Tracked since</dt><dd>${esc(m.first_seen || "")}${m.updated && m.updated !== m.first_seen ? `, updated ${esc(m.updated)}` : ""}</dd>
+    <dt>Sources</dt><dd>${(m.sources || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ")}</dd></dl>
+    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${esc(h.note)}</div>`).join("") : ""}`;
+  $("dlg").showModal();
+}
+
+function route() {
+  const view = ["whats-new", "models", "compare", "providers"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "whats-new";
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "v-" + view);
+  document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  ({"whats-new": renderNew, models: renderModels, compare: renderCompare, providers: renderProviders})[view]();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.open) openModel(t.dataset.open);
+  else if (t.dataset.pick) { const id = t.dataset.pick; picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id].slice(-2);
+    if (picked.length === 2) { cmpMode = "models"; location.hash = "compare"; } route(); }
+  else if (t.dataset.prov) { provFilter.has(t.dataset.prov) ? provFilter.delete(t.dataset.prov) : provFilter.add(t.dataset.prov); renderModels(); }
+  else if (t.id === "dlgClose") $("dlg").close();
+  else if (t.id === "modeModels" || t.id === "modeProviders") { cmpMode = t.id === "modeModels" ? "models" : "providers"; picked = []; renderCompare(); }
+});
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+["q", "tierSel", "retired"].forEach(id => $(id).addEventListener("input", renderModels));
+["cmpA", "cmpB"].forEach(id => $(id).addEventListener("change", () => { picked = []; renderCompare(); }));
+addEventListener("hashchange", route);
+$("stamp").textContent = `${DATA.models.filter(m => m.status !== "deprecated").length} models from ${DATA.providers.length} providers. Data updated ${DATA.updated}.`;
+renderNew(); route();
+</script>
+</body>
+</html>
