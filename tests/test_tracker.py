@@ -1,0 +1,72 @@
+"""Bare minimum tests. Run from the project root: python3 -m unittest discover tests"""
+import copy
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+import tracker  # noqa: E402
+
+BASE = {"updated": "2026-01-01", "catalog_cursor": 100, "changelog": [],
+        "providers": [{"id": "acme", "name": "Acme", "catalog_prefixes": ["acme"]}],
+        "models": [{"id": "acme-one", "provider": "acme", "name": "One", "status": "current", "tier": "flagship",
+                    "best_for": "testing", "sources": ["https://example.com"], "openrouter_id": "acme/one",
+                    "price_in": 1.0, "price_out": 2.0, "context_tokens": 1000}]}
+
+
+def entry(cid, created, prompt="0.000001", outputs=("text",)):
+    return {"id": cid, "name": cid, "created": created, "context_length": 1000,
+            "pricing": {"prompt": prompt, "completion": "0.000002"},
+            "architecture": {"output_modalities": list(outputs)}, "top_provider": {}}
+
+
+class TrackerTests(unittest.TestCase):
+    def test_sample_data_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = tracker.build(copy.deepcopy(BASE), pathlib.Path(tmp) / "index.html")
+            self.assertIn('"name": "One"', page.read_text())
+
+    @unittest.skipUnless(tracker.DATA.exists(), "site branch is not checked out in site/")
+    def test_site_data_is_valid(self):
+        self.assertEqual(tracker.validate(tracker.load()), [])
+
+    def test_validate_catches_bad_model(self):
+        data = copy.deepcopy(BASE)
+        data["models"].append({"id": "acme-one", "provider": "nobody", "status": "x", "tier": "y"})
+        self.assertTrue(len(tracker.validate(data)) >= 4)
+
+    def test_apply_adds_and_logs(self):
+        data = copy.deepcopy(BASE)
+        patch = {"models": [{"id": "acme-two", "provider": "acme", "name": "Two", "status": "current",
+                             "tier": "fast", "best_for": "speed", "sources": ["https://example.com"]},
+                            {"id": "acme-one", "status": "deprecated"}]}
+        tracker.apply_patch(data, patch, date="2026-02-01")
+        self.assertEqual(data["models"][1]["first_seen"], "2026-02-01")
+        self.assertEqual(data["models"][0]["status"], "deprecated")
+        self.assertEqual([e["kind"] for e in data["changelog"]], ["status", "added"])
+
+    def test_apply_twice_changes_nothing(self):
+        data = copy.deepcopy(BASE)
+        patch = {"models": [{"id": "acme-one", "status": "deprecated"}], "changelog": [{"text": "Plans renamed"}]}
+        once = copy.deepcopy(tracker.apply_patch(data, copy.deepcopy(patch), date="2026-02-01"))
+        self.assertEqual(tracker.apply_patch(data, copy.deepcopy(patch), date="2026-02-01"), once)
+
+    def test_check_syncs_price_and_finds_new(self):
+        data = copy.deepcopy(BASE)
+        catalog = [entry("acme/one", 50, prompt="0.000003"), entry("acme/two", 200), entry("acme/two:batch", 200),
+                   entry("acme/painter", 200, outputs=("image",)), entry("other/thing", 200)]
+        pending = tracker.check(data, catalog, date="2026-02-01")
+        self.assertEqual(data["models"][0]["price_in"], 3.0)
+        self.assertEqual([p["openrouter_id"] for p in pending], ["acme/two"])
+        self.assertEqual(data["updated"], "2026-02-01")
+        # Repeating the check before apply must find the same pending models, not lose them.
+        self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), pending)
+        self.assertEqual(data["catalog_cursor"], 100)
+        tracker.apply_patch(data, {}, date="2026-02-01")
+        self.assertEqual(data["catalog_cursor"], 200)
+        self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,30 @@
+# Runs the tests on every change to main. This is the only workflow that is switched on.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Also fetch the site branch when it exists, so the real data file gets validated too.
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          ref: site
+          path: site
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python3 -m unittest discover tests -v
+      - name: Build the page from the real data
+        if: hashFiles('site/models.json') != ''
+        run: python3 scripts/tracker.py build

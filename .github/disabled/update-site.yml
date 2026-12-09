@@ -1,0 +1,52 @@
+# SWITCHED OFF. GitHub only runs files inside .github/workflows/, so this one never runs from here.
+# The site is updated and published by a Claude scheduled task instead (see the README).
+# To switch it on later, move this file into .github/workflows/.
+#
+# What it would do: the scripted part of an update only. It syncs prices and context sizes from the
+# public catalog, rebuilds the page and pushes the result to the site branch. It never calls a model.
+# New models stay listed as pending until a patch is applied, so running this alongside the Claude
+# task is safe: the task still finds them.
+name: Update site
+
+on:
+  schedule:
+    - cron: "17 11 * * *"   # daily at 11:17 Coordinated Universal Time
+  workflow_dispatch:
+
+permissions:
+  contents: write           # needed to push to the site branch; main is never touched
+
+concurrency:
+  group: update-site
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: site
+          path: site
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Sync numbers from the catalog
+        run: python3 scripts/tracker.py check
+      - run: python3 -m unittest discover tests
+      - run: python3 scripts/tracker.py build
+      - name: Commit and push the site branch if anything changed
+        working-directory: site
+        run: |
+          # The check stamps a "checked" date on every run; ignore that line when deciding.
+          if git diff --quiet -I '"checked":' -- models.json; then
+            git checkout -- .
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models.json index.html
+          git commit -m "Update model data $(date -u +%F)"
+          git push origin HEAD:site
