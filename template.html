@@ -85,6 +85,7 @@ h2:first-child{margin-top:0}
 .facts div{min-width:0}
 .facts dt{font-size:12px;color:var(--muted);font-family:var(--sans)}
 .nw{white-space:nowrap}
+.facts.even{grid-template-columns:repeat(3,1fr)}
 .facts dd{margin:0;overflow-wrap:anywhere}
 .btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;font-weight:500}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -169,7 +170,13 @@ dialog dd{margin:0;overflow-wrap:anywhere}
   </section>
 
   <section id="v-providers" hidden>
+    <h2>Model makers</h2>
     <div class="grid" id="provGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+    <div id="toolsBlock" hidden>
+      <h2>Independent tools</h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:13px">Apps and paid services that run other makers' models but do not make the models themselves.</p>
+      <div class="grid" id="toolGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+    </div>
   </section>
 </main>
 <div class="sr" id="announce" aria-live="polite"></div>
@@ -290,7 +297,8 @@ const MODEL_ROWS = [["Provider", m => provider(m.provider).name], ["Status", m =
   ["Released", m => m.released], ["Context window", m => tokens(m.context_tokens)], ["Longest reply", m => tokens(m.max_output_tokens)],
   ["Price", price], ["Cached input", m => money(m.price_cached_in)], ["Inputs", m => (m.modalities || []).join(", ")],
   ["Reasoning effort", m => m.reasoning], ["Open weights", m => m.open_weights ? "Yes" : "No"], ["Where you get it", m => m.access], ["Notes", m => m.notes]];
-const PROV_ROWS = [["In short", p => p.summary], ["Pick it for", p => p.strengths], ["Watch out for", p => p.watch_outs],
+const PROV_ROWS = [["Who they are", p => p.about], ["Model family", p => p.family], ["Based in", p => p.based_in], ["Founded", p => p.founded],
+  ["App", p => p.app], ["Coding tool", p => p.coding_tool], ["Lineup", p => p.summary], ["Pick it for", p => p.strengths], ["Watch out for", p => p.watch_outs],
   ["Current models", p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated").map(m => m.name).join(", ")],
   ["Apps and tools", p => (p.harnesses || []).map(h => `${h.name} (${h.kind}): ${h.note}`).join("\n\n")]];
 
@@ -320,25 +328,48 @@ function renderCompare() {
 const HARNESS_ICONS = {app: "smartphone", "coding tool": "terminal", "developer platform": "code-xml", "open weights": "download"};
 const dot = p => `<span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span>`;
 const liveModels = p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated");
+const fact = (label, value) => `<div><dt>${label}</dt><dd>${esc(value || "None")}</dd></div>`;
 function renderProviders() {
   $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card">
-    <h3>${dot(p)} ${esc(p.name)}</h3><div>${esc(p.summary)}</div>
-    <div class="muted" style="font-size:13px">${liveModels(p).length} models · ${(p.harnesses || []).length} apps and tools</div>
-    <div class="row" style="margin-top:auto"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
+    <div class="row"><span class="prov">${dot(p)} Model maker</span><span style="flex:1"></span><span class="pill tier">${liveModels(p).length} models</span></div>
+    <h3>${esc(p.name)}</h3>
+    <div>${esc(p.about || p.summary)}</div>
+    <dl class="facts even">${fact("Model family", p.family)}${fact("App", p.app)}${fact("Coding tool", p.coding_tool)}</dl>
+    <div class="row"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
+  </article>`).join("");
+  const tools = DATA.tools || [];
+  $("toolsBlock").hidden = !tools.length;
+  $("toolGrid").innerHTML = tools.map(t => `<article class="card">
+    <div class="row"><span class="prov">${icon(HARNESS_ICONS[t.kind] || "wrench")} Independent tool</span><span style="flex:1"></span><span class="pill tier">${esc(t.kind)}</span></div>
+    <h3>${esc(t.name)}</h3>
+    <div>${esc(t.about)}</div>
+    <dl class="facts even">${fact("Runs models from", t.runs_short)}${fact("Paid service", t.paid_service)}${fact("Price", t.price_short)}</dl>
+    <div class="row"><button class="btn" data-opentool="${t.id}">${icon("list")} Details</button></div>
   </article>`).join("");
 }
 
 function showDialog(html) { $("dlgBody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0; }
 
+const row = (label, value) => value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : "";
+const links = urls => (urls || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ");
 function openProvider(id) {
   const p = provider(id);
-  showDialog(`<div class="row dlgtop"><span class="prov">${dot(p)} Provider</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${esc(p.summary)}</div>
-    <div><b>Pick it for:</b> ${esc(p.strengths)}</div><div><b>Watch out for:</b> ${esc(p.watch_outs)}</div>
+  showDialog(`<div class="row dlgtop"><span class="prov">${dot(p)} Model maker</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
+    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${esc(p.about || "")}</div>
+    <dl>${row("Model family", p.family)}${row("Based in", p.based_in)}${row("Founded", p.founded)}${row("App", p.app)}${row("Coding tool", p.coding_tool)}
+    ${row("Lineup", p.summary)}${row("Pick it for", p.strengths)}${row("Watch out for", p.watch_outs)}</dl>
     <h3 style="font-size:14px">Apps and tools</h3>
     ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${esc(h.kind)}</span><br>${esc(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
     <h3 style="font-size:14px">Models</h3>
     <div class="row">${liveModels(p).map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>`);
+}
+
+function openTool(id) {
+  const t = (DATA.tools || []).find(x => x.id === id);
+  showDialog(`<div class="row dlgtop"><span class="prov">${icon(HARNESS_ICONS[t.kind] || "wrench")} Independent tool</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
+    <h2 id="dlgTitle" style="margin:0">${esc(t.name)}</h2><div>${esc(t.about)}</div>
+    <dl>${row("Type", t.kind)}${row("Made by", t.maker)}${row("Runs models from", t.runs)}${row("Paid service", t.paid_service)}${row("Pricing", t.pricing)}
+    ${row("Pick it for", t.strengths)}${row("Watch out for", t.watch_outs)}<dt>Sources</dt><dd>${links(t.sources)}</dd></dl>`);
 }
 
 function openModel(id) {
@@ -377,6 +408,7 @@ document.addEventListener("click", e => {
   else if (t.dataset.prov) { provFilter.has(t.dataset.prov) ? provFilter.delete(t.dataset.prov) : provFilter.add(t.dataset.prov); renderModels();
     const again = document.querySelector(`[data-prov="${t.dataset.prov}"]`); if (again) again.focus(); }
   else if (t.dataset.openprov) openProvider(t.dataset.openprov);
+  else if (t.dataset.opentool) openTool(t.dataset.opentool);
   else if (t.id === "clearFilters") { $("q").value = ""; $("tierSel").value = ""; $("retired").checked = false; provFilter.clear(); renderModels(); $("q").focus(); }
   else if (t.id === "pickClear") { picked = []; route(); }
   else if (t.id === "feedMoreBtn") { feedShown += FEED_PAGE; renderFeedList(false); }

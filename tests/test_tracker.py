@@ -45,7 +45,8 @@ class TrackerTests(unittest.TestCase):
 
     def test_apply_twice_changes_nothing(self):
         data = copy.deepcopy(BASE)
-        patch = {"models": [{"id": "acme-one", "status": "deprecated"}], "changelog": [{"text": "Plans renamed"}]}
+        patch = {"models": [{"id": "acme-one", "status": "deprecated"}], "changelog": [{"text": "Plans renamed"}],
+                 "tools": [{"id": "wrench", "name": "Wrench", "about": "A tool", "sources": ["https://example.com"]}]}
         once = copy.deepcopy(tracker.apply_patch(data, copy.deepcopy(patch), date="2026-02-01"))
         self.assertEqual(tracker.apply_patch(data, copy.deepcopy(patch), date="2026-02-01"), once)
 

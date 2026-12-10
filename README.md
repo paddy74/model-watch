@@ -29,6 +29,14 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 
+### What the data file holds
+
+- `providers`: the model makers. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
+- `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves.
+- `models`, `changelog`: the model cards and the feed.
+
+The scheduled task maintains `models` and, monthly, the four main providers' access notes. The `tools` list and the provider facts are updated by hand through a patch.
+
 ## Commands
 
 ```
@@ -58,6 +66,7 @@ Patch shape:
              "status": "current", "tier": "balanced", "best_for": "...", "notes": "...", "access": "...",
              "sources": ["https://..."]}],
  "providers": [{"id": "openai", "watch_outs": "..."}],
+ "tools": [{"id": "opencode", "pricing": "..."}],
  "changelog": [{"provider": "xai", "text": "Plans renamed"}]}
 ```
 

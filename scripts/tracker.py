@@ -62,6 +62,10 @@ def validate(data):
             problems.append(f"{mid}: bad status {m.get('status')}")
         if m.get("tier") not in TIERS:
             problems.append(f"{mid}: bad tier {m.get('tier')}")
+    for t in data.get("tools", []):
+        for field in ("id", "name", "about", "sources"):
+            if not t.get(field):
+                problems.append(f"tool {t.get('id', '?')}: missing {field}")
     return problems
 
 
@@ -70,6 +74,7 @@ def log(data, kind, text, model=None, provider=None, date=None):
     entries = data.setdefault("changelog", [])
     if not any((e["date"], e.get("model"), e["text"]) == (entry["date"], model, text) for e in entries):
         entries.insert(0, entry)
+        entries.sort(key=lambda e: e["date"], reverse=True)  # newest first; same-day entries keep their order
 
 
 def apply_patch(data, patch, date=None):
@@ -97,6 +102,12 @@ def apply_patch(data, patch, date=None):
             providers[new["id"]].update(new)
         else:
             data["providers"].append(new)
+    tools = {t["id"]: t for t in data.setdefault("tools", [])}
+    for new in patch.get("tools", []):
+        if new["id"] in tools:
+            tools[new["id"]].update(new)
+        else:
+            data["tools"].append(new)
     for entry in patch.get("changelog", []):
         log(data, entry.get("kind", "note"), entry["text"], entry.get("model"), entry.get("provider"),
             entry.get("date", date))
