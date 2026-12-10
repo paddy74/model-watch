@@ -24,10 +24,11 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 | Path | Branch | What it is |
 |---|---|---|
 | `template.html` | main | The page: Feed, Models, Compare and Providers tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
-| `scripts/tracker.py` | main | Commands: `check`, `apply`, `validate`, `preview` |
-| `tests/test_tracker.py` | main | Six tests on sample data; one more validates the real data when `site/` is present |
+| `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `finish`, `validate`, `preview` |
+| `tests/test_tracker.py` | main | Nine tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
+| `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
 
 ### What the data file holds
 
@@ -35,15 +36,19 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 - `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
 - `models`, `changelog`: the model cards and the feed.
 
-The scheduled task maintains `models` every week. On the first Friday of each month it also re-checks the four main providers' access notes and every entry in `tools`. The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch.
+The scheduled task maintains `models` every week, and re-checks a provider or tool only when the script flags it (see "What a model is still needed for"). The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch. `watch` lists the official pages the script re-reads for an entry, and `watch_name` the name it expects to find on them.
 
 ## Commands
 
 ```
-python3 scripts/tracker.py check          # sync numbers from the public catalog, list unseen models
-python3 scripts/tracker.py apply PATCH    # merge a small patch file into the data
-python3 scripts/tracker.py validate       # check the data file
-python3 scripts/tracker.py preview        # copy the page beside the data, then serve site/ locally
+python3 scripts/tracker.py weekly              # check + review; prints one line saying what needs a model
+python3 scripts/tracker.py check               # sync numbers from the catalog, mark retirements, list unseen models
+python3 scripts/tracker.py review              # re-read watched pages; list changed or stale entries in review.json
+python3 scripts/tracker.py reviewed [ID ...]   # record that those entries (default: all listed) were reviewed
+python3 scripts/tracker.py apply PATCH         # merge a small patch file into the data
+python3 scripts/tracker.py finish NAME EMAIL   # tests, validation, then commit and push the site branch if needed
+python3 scripts/tracker.py validate            # check the data file
+python3 scripts/tracker.py preview             # copy the page beside the data, then serve site/ locally
 python3 -m unittest discover tests
 ```
 
@@ -54,25 +59,40 @@ python3 -m unittest discover tests
 
 ## How an update works
 
-1. **`check` (script, no model cost).** Downloads the public OpenRouter model catalog, which lists every provider's models with prices and context sizes. For tracked models it updates price and context size and writes a change log line when a price moves. Models from tracked providers that appeared since the last run go to `pending.json`. It prints `PENDING n`.
-2. **Write a patch (the only step that needs a model, and only when `n` is above zero).** Read `pending.json`, decide which entries are worth a card (skip snapshots, variants and niche models), and write a patch holding only the fields a script cannot know: `best_for`, `notes`, `tier`, `access`, `sources`, plus `status` changes for retired models. One page fetch per new model, from the provider's own documentation.
-3. **`apply` (script).** Merges the patch, stamps `first_seen` and `updated`, and writes the change log lines. Dates and log entries never come from the model. Apply also marks the pending models as handled, so run it even with an empty patch (`{}`) when none of them deserve a card.
-4. **Test and validate (script), then commit and push `models.json` inside `site/` and publish it.**
+Everything that can be decided by a script is. A model is called only for the two jobs below, and only when the script says there is something to do.
 
-Patch shape:
+1. **`weekly` (script).** Runs `check` and `review` and prints one line, for example `{"pending_models": 0, "entries_to_review": 1, "review_ids": ["zed"]}`.
+   - `check` downloads the public OpenRouter catalog, updates prices and context sizes, writes a feed line when a price moves, marks a model as retiring when the catalog gives it an expiration date, and lists newly appeared models in `pending.json`.
+   - `review` re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json`, with the reasons, only if one of those changed, a page vanished, or it has not been reviewed for 90 days. A page that cannot be read right now is not treated as a change.
+2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row.
+3. **`reviewed` (script)** records which flagged entries were dealt with, so anything skipped is flagged again next week.
+4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. Its last line says whether the data file needs publishing.
 
-```json
-{"models": [{"id": "provider-model-name", "provider": "openai", "name": "...", "openrouter_id": "openai/...",
-             "status": "current", "tier": "balanced", "best_for": "...", "notes": "...", "access": "...",
-             "sources": ["https://..."]}],
- "providers": [{"id": "openai", "watch_outs": "..."}],
- "tools": [{"id": "opencode", "pricing": "..."}],
- "changelog": [{"provider": "xai", "text": "Plans renamed"}]}
-```
+### What a model is still needed for
+
+- **A new model's card text.** The patch holds only what a script cannot know:
+
+  ```json
+  {"models": [{"openrouter_id": "openai/...", "tier": "balanced", "best_for": "...", "notes": "...",
+               "access": "...", "sources": ["https://..."]}]}
+  ```
+
+- **Reading a flagged page** and saying what actually changed, as a patch of changed fields only:
+
+  ```json
+  {"providers": [{"id": "openai", "watch_outs": "..."}], "tools": [{"id": "zed", "price_short": "..."}]}
+  ```
+
+- **Publishing to the artifact**, which only a Claude session can do.
+
+### Known limits of the review gate
+
+- A change with no trace on the watched pages (for example an acquisition announced elsewhere) is caught only by the 90-day re-read.
+- Two watched pages show no prices to a script (Cline's and JetBrains' main pricing pages), so each has a second page watched alongside it.
 
 ## Running it twice
 
-Every step is safe to repeat. `check` run twice finds the same pending models until `apply` has run. `apply` with the same patch changes nothing the second time.
+Every step is safe to repeat. `review` run twice flags the same entries until `reviewed` has run. `check` run twice finds the same pending models until `apply` has run. `apply` with the same patch changes nothing the second time.
 
 `models.json` is state, not a cache: first-seen dates, the change log and the written descriptions cannot be rebuilt from a fresh run. That is why it is committed to the `site` branch after each update.
 
@@ -84,19 +104,21 @@ Every step is safe to repeat. `check` run twice finds the same pending models un
 
 ## Scheduled task
 
-A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6:37 in the morning, Eastern time, on Claude Sonnet 5.5. It was created on 2026-12-09. Each run starts in a fresh session in Anthropic's cloud and:
+A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6:37 in the morning, Eastern time, on Claude Sonnet 5.5. Each run starts in a fresh session in Anthropic's cloud and:
 
 1. Clones `main` and checks out `site` into `site/`.
-2. Runs `check`. If new models are pending, one helper on Claude Haiku 5.5 writes the patch, and `apply` merges it (an empty patch when none deserve a card).
-3. On the first Friday of each month, re-reads the access notes for OpenAI, Anthropic, Google and xAI, and re-checks the independent tools and cloud platforms in batches of four, patching only what changed.
-4. Runs the tests and validates the data. On failure it stops without pushing.
-5. If the data really changed, commits and pushes `models.json` to `site`, then publishes that one file to the Model Watch artifact. It never touches the page, and never commits to or pushes `main`.
+2. Runs `weekly`.
+3. Only if models are pending, has one helper on Claude Haiku 5.5 write the card text, then runs `apply`.
+4. Only if entries are flagged, has Haiku helpers read them in batches of four, runs `apply`, then `reviewed`.
+5. Runs `finish`, and publishes `models.json` to the Model Watch artifact only if `finish` says to. It never touches the page, and never commits to or pushes `main`.
 
-Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind. Daily runs would mostly find nothing while still paying for a session each time.
+In a week with nothing new, the model's whole job is to run three commands.
+
+Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind.
 
 The task's full prompt lives in the task itself; edit it there, not here.
 
-**Known gap:** a model that the catalog lists only as a variant (for example a free-only listing) is not reported as pending. The monthly review is the backstop.
+**Known gap:** a model that the catalog lists only as a variant (for example a free-only listing) is not reported as pending.
 
 ## GitHub automation
 
