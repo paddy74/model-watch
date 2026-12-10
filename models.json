@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "checked": "2026-12-08",
  "catalog_cursor": 1796749366,
  "providers": [
@@ -32,7 +32,13 @@
      "source": "https://developers.openai.com/api/docs/models",
      "note": "Full 1.05 million token window (128 thousand token replies) on all four GPT-6 tiers. Requests above 272 thousand input tokens cost more. Astra and Sol always reason; Terra and Luna can turn reasoning off. Batch jobs are half price."
     }
-   ]
+   ],
+   "about": "San Francisco company founded in 2015, best known for ChatGPT. Backed by Microsoft, which also resells its models.",
+   "family": "GPT",
+   "based_in": "San Francisco, United States",
+   "founded": "2015",
+   "app": "ChatGPT",
+   "coding_tool": "Codex"
   },
   {
    "id": "anthropic",
@@ -69,7 +75,13 @@
      "source": "https://code.claude.com/docs/en/model-config",
      "note": "Same models with each cloud's own price list. Regional endpoints carry a 10 percent premium. Short model names in Claude Code can point at older versions on these routes."
     }
-   ]
+   ],
+   "about": "San Francisco company founded in 2021 by former OpenAI researchers, with a public focus on safety. Backed by Amazon and Google.",
+   "family": "Claude",
+   "based_in": "San Francisco, United States",
+   "founded": "2021",
+   "app": "Claude",
+   "coding_tool": "Claude Code"
   },
   {
    "id": "google",
@@ -100,7 +112,13 @@
      "source": "https://ai.google.dev/gemini-api/docs/models",
      "note": "Full 1,048,576 token window shared by input, thinking and output. Caching is automatic only, starts at 4,096 tokens and cuts cached input by 95 percent. Hydrogen has a free tier; Neon and Carbon are paid only."
     }
-   ]
+   ],
+   "about": "Alphabet's search and cloud company. Its Google DeepMind lab builds the models and wires them into Search, Android and Workspace.",
+   "family": "Gemini",
+   "based_in": "Mountain View, United States",
+   "founded": "1998",
+   "app": "Gemini",
+   "coding_tool": "Antigravity"
   },
   {
    "id": "xai",
@@ -120,10 +138,10 @@
      "note": "Plans since October 2026 as reported by third parties: Free, Plus ($8), Premium ($30), Super ($100), Ultra ($200), each a multiple of the base allowance. xAI does not say which model each plan runs. Older SuperGrok plans continue for existing subscribers."
     },
     {
-     "name": "Grok Build",
+     "name": "Grok Build (formerly Cursor)",
      "kind": "coding tool",
-     "source": "https://spacexsi.com/news/grok-4-7",
-     "note": "Open-source terminal coding agent that can run several agents in parallel. It offers Grok 4.7 Fast, a quicker variant at twice the price that the developer platform does not sell."
+     "source": "https://www.aieatingtheworld.com/articles/cursor-pricing",
+     "note": "Third-party trackers report that the Cursor editor was renamed Grok Build at the start of December 2026 and is sold through the same X subscription plans. The $8 Plus plan runs Grok models only. Claude, GPT and Gemini are available from Premium ($30) and billed separately at list price. It also offers Grok 4.7 Fast, which the developer platform does not sell."
     },
     {
      "name": "xAI developer platform",
@@ -131,7 +149,13 @@
      "source": "https://docs.grok.com/developers/release-notes",
      "note": "Grok 4.7 is the newest text model, with 4.6 and 4.20 still listed. Requests above 200 thousand tokens are billed at higher rates."
     }
-   ]
+   ],
+   "about": "Elon Musk's company, founded in 2023 and closely tied to the X social network, where its assistant has live access to posts.",
+   "family": "Grok",
+   "based_in": "United States",
+   "founded": "2023",
+   "app": "Grok",
+   "coding_tool": "Grok Build (formerly Cursor)"
   },
   {
    "id": "deepseek",
@@ -162,7 +186,13 @@
      "source": "https://huggingface.co/deepseek-ai",
      "note": "V4 Pro and V4.1 Flash weights are downloadable, though both are far too large for ordinary hardware."
     }
-   ]
+   ],
+   "about": "Hangzhou lab founded in 2023 and funded by the Chinese hedge fund High-Flyer. Known for releasing strong models with open weights at very low prices.",
+   "family": "DeepSeek",
+   "based_in": "Hangzhou, China",
+   "founded": "2023",
+   "app": "DeepSeek",
+   "coding_tool": "DeepSeek Harness (preview)"
   },
   {
    "id": "meta",
@@ -194,7 +224,13 @@
      "source": "https://dev.meta.ai/",
      "note": "Muse Spark Open, Muse Glimmer and Llama 4 weights are downloadable."
     }
-   ]
+   ],
+   "about": "The company behind Facebook, Instagram and WhatsApp. Its lab built the open Llama models and now builds the mostly closed Muse line.",
+   "family": "Muse (earlier: Llama)",
+   "based_in": "Menlo Park, United States",
+   "founded": "2004",
+   "app": "Meta AI",
+   "coding_tool": "Muse Code"
   },
   {
    "id": "mistral",
@@ -225,7 +261,13 @@
      "source": "https://docs.mistral.ai/getting-started/models/models_overview/",
      "note": "Hosted access to Large 4, Small 4 and the Ministral models."
     }
-   ]
+   ],
+   "about": "Paris company founded in 2023 by former Google DeepMind and Meta researchers. The leading European model maker.",
+   "family": "Mistral",
+   "based_in": "Paris, France",
+   "founded": "2023",
+   "app": "Le Chat",
+   "coding_tool": "Mistral Vibe"
   }
  ],
  "models": [
@@ -721,13 +763,13 @@
    ],
    "reasoning": "Low, medium, high (default), extra high.",
    "open_weights": false,
-   "access": "xAI developer platform, Grok Build, Cursor. xAI does not confirm which consumer plans run it.",
+   "access": "xAI developer platform and Grok Build. xAI does not confirm which consumer plans run it.",
    "sources": [
     "https://docs.grok.com/developers/models/grok-4.7",
     "https://spacexsi.com/news/grok-4-7"
    ],
    "first_seen": "2026-09-21",
-   "updated": "2026-12-08"
+   "updated": "2026-12-09"
   },
   {
    "id": "xai-grok-4-7-fast",
@@ -737,7 +779,7 @@
    "status": "restricted",
    "released": "2026-09-21",
    "tier": "fast",
-   "best_for": "Low-latency coding inside Grok Build and Cursor.",
+   "best_for": "Low-latency coding inside Grok Build.",
    "notes": "Twice the output speed for twice the price, per the launch post. Not sold on the developer platform.",
    "context_tokens": null,
    "max_output_tokens": null,
@@ -749,13 +791,13 @@
    ],
    "reasoning": null,
    "open_weights": false,
-   "access": "Grok Build and Cursor only.",
+   "access": "Grok Build only (reported to include the former Cursor editor).",
    "sources": [
     "https://spacexsi.com/news/grok-4-7",
     "https://docs.grok.com/developers/release-notes"
    ],
    "first_seen": "2026-09-21",
-   "updated": "2026-12-08"
+   "updated": "2026-12-09"
   },
   {
    "id": "xai-grok-4-6",
@@ -1039,6 +1081,13 @@
   },
   {
    "date": "2026-12-01",
+   "kind": "note",
+   "model": null,
+   "provider": "xai",
+   "text": "Cursor editor reported renamed Grok Build and sold through X subscription plans (third-party reports)"
+  },
+  {
+   "date": "2026-12-01",
    "kind": "status",
    "provider": "google",
    "model": "google-gemini-4-argon",
@@ -1148,6 +1197,27 @@
    "provider": "mistral",
    "model": "mistral-large-4",
    "text": "Mistral Large 4 released"
+  }
+ ],
+ "tools": [
+  {
+   "id": "opencode",
+   "name": "OpenCode",
+   "kind": "coding tool",
+   "maker": "Open-source project (MIT license)",
+   "about": "A free, open-source coding agent for the terminal, desktop and editor that is not tied to any one model maker.",
+   "runs_short": "Almost any maker",
+   "paid_service": "OpenCode Go, plus pay-as-you-go credits",
+   "price_short": "Free; Go from $10 a month",
+   "runs": "Almost any maker through your own developer keys, a ChatGPT or GitHub Copilot subscription, local models, or OpenCode's own services.",
+   "pricing": "The tool is free. OpenCode Go is a subscription at $10 a month ($40 for Go Plus, $20 a member for teams) covering mostly open models such as GLM, Kimi, Qwen and DeepSeek, plus a few small closed ones. Pay-as-you-go credits (formerly called Zen) cover the frontier models from Anthropic, OpenAI, Google and xAI at about cost plus a card fee.",
+   "strengths": "One tool across makers, and a cheap flat fee if open models are good enough for the job.",
+   "watch_outs": "It sells access, not its own models, so quality and limits depend on the model you point it at. The Go plan caps each model by dollar value. Details here come from third-party trackers, not OpenCode's own pages.",
+   "sources": [
+    "https://openagents.org/agents/opencode",
+    "https://caprock.dev/guides/opencode-pricing/",
+    "https://replicas.dev/resources/opencode-go-vs-zen"
+   ]
   }
  ]
 }
