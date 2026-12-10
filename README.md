@@ -32,7 +32,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 ### What the data file holds
 
 - `providers`: the model makers. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
-- `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves.
+- `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
 - `models`, `changelog`: the model cards and the feed.
 
 The scheduled task maintains `models` and, monthly, the four main providers' access notes. The `tools` list and the provider facts are updated by hand through a patch.
