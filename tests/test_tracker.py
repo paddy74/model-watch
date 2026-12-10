@@ -66,5 +66,39 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), [])
 
 
+    def test_new_card_is_filled_from_the_catalog_row(self):
+        data = copy.deepcopy(BASE)
+        pending = [{"openrouter_id": "acme/two.5", "provider": "acme", "name": "Acme Two", "released": "2026-02-01",
+                    "description": "x", "price_in": 1.5, "price_out": 3.0, "context_tokens": 2000, "modalities": ["text"]}]
+        patch = {"models": [{"openrouter_id": "acme/two.5", "tier": "fast", "best_for": "speed",
+                             "sources": ["https://example.com"]}]}
+        tracker.apply_patch(data, patch, date="2026-02-02", pending=pending)
+        card = data["models"][1]
+        self.assertEqual((card["id"], card["name"], card["price_in"], card["status"]), ("acme-two-5", "Acme Two", 1.5, "current"))
+        self.assertNotIn("description", card)
+        self.assertEqual(tracker.validate(data), [])
+
+    def test_check_marks_retirement(self):
+        data = copy.deepcopy(BASE)
+        tracker.check(data, [{**entry("acme/one", 50), "expiration_date": "2026-03-01"}], date="2026-02-01")
+        self.assertEqual((data["models"][0]["status"], data["models"][0]["retires"]), ("deprecated", "2026-03-01"))
+        self.assertEqual(len(data["changelog"]), 1)
+        tracker.check(data, [{**entry("acme/one", 50), "expiration_date": "2026-03-01"}], date="2026-02-02")
+        self.assertEqual(len(data["changelog"]), 1)
+
+    def test_review_flags_only_real_changes(self):
+        data = {"providers": [], "tools": [{"id": "wrench", "name": "Wrench (formerly Spanner)", "sources": ["https://w.example/pricing"]}]}
+        page = lambda price, title="Wrench pricing, December 2026": lambda url: (url, f"<title>{title}</title><p>Wrench Pro is {price} a month</p>")
+        due, state = tracker.review(data, {}, page("$10"), date="2026-01-01")
+        self.assertEqual(due, [])  # first sight only sets the baseline
+        self.assertEqual(tracker.review(data, state, page("$10", "Wrench pricing, January 2027"), date="2026-01-08")[0], [])  # date in title
+        self.assertEqual(tracker.review(data, state, lambda url: None, date="2026-01-08")[0], [])  # unreadable is not a change
+        self.assertIn("prices changed", tracker.review(data, state, page("$12"), date="2026-01-08")[0][0]["reasons"][0])
+        self.assertIn("no longer exists", tracker.review(data, state, lambda url: "gone", date="2026-01-08")[0][0]["reasons"][0])
+        moved = lambda url: ("https://spanner.example/pricing", "<title>Spanner pricing</title><p>Spanner Pro is $10 a month</p>")
+        self.assertEqual(len(tracker.review(data, state, moved, date="2026-01-08")[0][0]["reasons"]), 3)  # address, name, title
+        self.assertIn("not reviewed since", tracker.review(data, state, page("$10"), date="2026-06-01")[0][0]["reasons"][0])
+
+
 if __name__ == "__main__":
     unittest.main()

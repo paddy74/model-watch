@@ -9,4 +9,5 @@ Read `README.md` first. The short version:
 - Never push to `main`, tag, or open a pull request unless the owner asks. The scheduled task pushes only to `site`.
 - Spell out all acronyms in files and messages for the owner.
 - Preview locally with `python3 scripts/tracker.py preview`, then serve `site/` as it prints.
+- Script first: anything a script can decide stays in `scripts/tracker.py`. A model is used only for card text and for reading pages the script flagged.
 - Keep it small: standard library only, bare minimum tests, no build step.
