@@ -100,7 +100,7 @@ Every step is safe to repeat. `review` run twice flags the same entries until `r
 
 - **Numbers** (price, context size) come from the OpenRouter catalog. On 2026-12-08 every tracked price matched the provider's own published rate. Models without an `openrouter_id` (DeepSeek, open-weight models, app-only variants) keep hand-entered provider numbers, because catalog prices for those reflect third-party hosts.
 - **Descriptions and access notes** come from each provider's documentation, with third-party coverage where the provider is silent. Each model card lists its sources.
-- **Not caught by the script:** plan and app changes (what each subscription includes), and models that never reach the catalog. The monthly review below covers those.
+- **Not caught by the catalog:** plan and app changes (what each subscription includes), and models that never reach the catalog. The review gate covers plan changes that show on a watched page; the 90-day re-read covers the rest.
 
 ## Scheduled task
 
