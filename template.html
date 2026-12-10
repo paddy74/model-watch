@@ -170,17 +170,18 @@ dialog dd{margin:0;overflow-wrap:anywhere}
   </section>
 
   <section id="v-providers" hidden>
-    <h2>Model makers</h2>
-    <div class="grid" id="provGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+    <div class="tools" id="provSeg"></div>
+    <div id="makersBlock">
+      <p class="muted" style="margin:0 0 10px;font-size:13px">The companies that build the models.</p>
+      <div id="provGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+    </div>
     <div id="toolsBlock" hidden>
-      <h2>Independent tools</h2>
-      <p class="muted" style="margin:-4px 0 10px;font-size:13px">Apps and paid services that run other makers' models but do not make the models themselves.</p>
-      <div class="grid" id="toolGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Apps and paid services that run other makers' models but do not make the models themselves.</p>
+      <div id="toolGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
     </div>
     <div id="cloudBlock" hidden>
-      <h2>Cloud platforms</h2>
-      <p class="muted" style="margin:-4px 0 10px;font-size:13px">Places that host and resell models from several makers under one account and one bill.</p>
-      <div class="grid" id="cloudGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Places that host and resell models from several makers under one account and one bill.</p>
+      <div id="cloudGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
     </div>
   </section>
 </main>
@@ -219,6 +220,7 @@ const isUpdated = m => !isNew(m) && (m.updated || "") > baseline;
 let picked = [];           // model ids chosen for comparison
 let provFilter = new Set();
 let cmpMode = "models";
+let provGroup = "makers";  // which group the Providers tab shows
 
 function chip(pid) { const p = provider(pid); return `<span class="prov"><span class="dot" style="--c:${COLORS[pid] || ""}"></span>${esc(p.name)}</span>`; }
 
@@ -343,8 +345,12 @@ function renderProviders() {
     <div class="row"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
   </article>`).join("");
   const all = DATA.tools || [], tools = all.filter(t => !isCloud(t)), clouds = all.filter(isCloud);
-  $("toolsBlock").hidden = !tools.length; $("toolGrid").innerHTML = tools.map(toolCard).join("");
-  $("cloudBlock").hidden = !clouds.length; $("cloudGrid").innerHTML = clouds.map(toolCard).join("");
+  $("toolGrid").innerHTML = tools.map(toolCard).join(""); $("cloudGrid").innerHTML = clouds.map(toolCard).join("");
+  // One group at a time, picked with the buttons at the top; empty groups get no button.
+  const groups = [["makers", "Model makers", DATA.providers.length], ["tools", "Independent tools", tools.length], ["clouds", "Cloud platforms", clouds.length]].filter(g => g[2]);
+  if (!groups.some(g => g[0] === provGroup)) provGroup = "makers";
+  $("provSeg").innerHTML = groups.map(([id, label, n]) => `<button class="btn" data-group="${id}" aria-pressed="${provGroup === id}">${label} <span class="mono">${n}</span></button>`).join("");
+  $("makersBlock").hidden = provGroup !== "makers"; $("toolsBlock").hidden = provGroup !== "tools"; $("cloudBlock").hidden = provGroup !== "clouds";
 }
 // Independent tools and cloud platforms share one card; only the labels differ.
 const isCloud = t => t.kind === "cloud platform";
@@ -420,6 +426,7 @@ document.addEventListener("click", e => {
     const again = document.querySelector(`[data-prov="${t.dataset.prov}"]`); if (again) again.focus(); }
   else if (t.dataset.openprov) openProvider(t.dataset.openprov);
   else if (t.dataset.opentool) openTool(t.dataset.opentool);
+  else if (t.dataset.group) { provGroup = t.dataset.group; renderProviders(); document.querySelector(`[data-group="${provGroup}"]`).focus(); }
   else if (t.id === "clearFilters") { $("q").value = ""; $("tierSel").value = ""; $("retired").checked = false; provFilter.clear(); renderModels(); $("q").focus(); }
   else if (t.id === "pickClear") { picked = []; route(); }
   else if (t.id === "feedMoreBtn") { feedShown += FEED_PAGE; renderFeedList(false); }
