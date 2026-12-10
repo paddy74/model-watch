@@ -29,6 +29,14 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 
+### What the data file holds
+
+- `providers`: the model makers. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
+- `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
+- `models`, `changelog`: the model cards and the feed.
+
+The scheduled task maintains `models` every week. On the first Friday of each month it also re-checks the four main providers' access notes and every entry in `tools`. The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch.
+
 ## Commands
 
 ```
@@ -58,6 +66,7 @@ Patch shape:
              "status": "current", "tier": "balanced", "best_for": "...", "notes": "...", "access": "...",
              "sources": ["https://..."]}],
  "providers": [{"id": "openai", "watch_outs": "..."}],
+ "tools": [{"id": "opencode", "pricing": "..."}],
  "changelog": [{"provider": "xai", "text": "Plans renamed"}]}
 ```
 
@@ -79,7 +88,7 @@ A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6
 
 1. Clones `main` and checks out `site` into `site/`.
 2. Runs `check`. If new models are pending, one helper on Claude Haiku 5.5 writes the patch, and `apply` merges it (an empty patch when none deserve a card).
-3. On the first Friday of each month, re-reads the access notes for OpenAI, Anthropic, Google and xAI and patches them only if something changed.
+3. On the first Friday of each month, re-reads the access notes for OpenAI, Anthropic, Google and xAI, and re-checks the independent tools and cloud platforms in batches of four, patching only what changed.
 4. Runs the tests and validates the data. On failure it stops without pushing.
 5. If the data really changed, commits and pushes `models.json` to `site`, then publishes that one file to the Model Watch artifact. It never touches the page, and never commits to or pushes `main`.
 
