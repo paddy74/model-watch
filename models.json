@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-09",
- "checked": "2026-12-08",
+ "checked": "2026-12-09",
  "catalog_cursor": 1796749366,
  "providers": [
   {
@@ -38,7 +38,12 @@
    "based_in": "San Francisco, United States",
    "founded": "2015",
    "app": "ChatGPT",
-   "coding_tool": "Codex"
+   "coding_tool": "Codex",
+   "watch": [
+    "https://chatgpt.com/pricing",
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models"
+   ]
   },
   {
    "id": "anthropic",
@@ -81,7 +86,12 @@
    "based_in": "San Francisco, United States",
    "founded": "2021",
    "app": "Claude",
-   "coding_tool": "Claude Code"
+   "coding_tool": "Claude Code",
+   "watch": [
+    "https://claude.com/pricing",
+    "https://platform.claude.com/docs/en/about-claude/pricing"
+   ],
+   "watch_name": "Claude"
   },
   {
    "id": "google",
@@ -118,7 +128,12 @@
    "based_in": "Mountain View, United States",
    "founded": "1998",
    "app": "Gemini",
-   "coding_tool": "Antigravity"
+   "coding_tool": "Antigravity",
+   "watch": [
+    "https://ai.google.dev/gemini-api/docs/pricing",
+    "https://antigravity.google/docs/models/"
+   ],
+   "watch_name": "Gemini"
   },
   {
    "id": "xai",
@@ -155,7 +170,12 @@
    "based_in": "United States",
    "founded": "2023",
    "app": "Grok",
-   "coding_tool": "Grok Build (formerly Cursor)"
+   "coding_tool": "Grok Build (formerly Cursor)",
+   "watch": [
+    "https://docs.grok.com/developers/models",
+    "https://docs.grok.com/x-subscription/pricing"
+   ],
+   "watch_name": "Grok"
   },
   {
    "id": "deepseek",
@@ -1216,6 +1236,9 @@
    "sources": [
     "https://docs.github.com/en/copilot/get-started/plans",
     "https://github.blog/news-insights/company-news/github-copilot-is-moving-to-usage-based-billing/"
+   ],
+   "watch": [
+    "https://docs.github.com/en/copilot/get-started/plans"
    ]
   },
   {
@@ -1235,6 +1258,10 @@
     "https://openagents.org/agents/opencode",
     "https://caprock.dev/guides/opencode-pricing/",
     "https://replicas.dev/resources/opencode-go-vs-zen"
+   ],
+   "watch": [
+    "https://opencode.ai/docs/go/",
+    "https://opencode.ai/docs/zen/"
    ]
   },
   {
@@ -1253,7 +1280,11 @@
    "sources": [
     "https://devin.ai/blog/windsurf-pricing-plans",
     "https://devin.ai/blog/windsurf-is-now-devin-desktop"
-   ]
+   ],
+   "watch": [
+    "https://devin.ai/pricing"
+   ],
+   "watch_name": "Devin"
   },
   {
    "kind": "coding tool",
@@ -1272,6 +1303,10 @@
     "https://cline.bot/pricing",
     "https://cline.bot/cline-pass",
     "https://www.aicentralresources.com/tool/cline"
+   ],
+   "watch": [
+    "https://cline.bot/pricing",
+    "https://cline.bot/cline-pass"
    ]
   },
   {
@@ -1290,7 +1325,11 @@
    "sources": [
     "https://kilo.ai/pricing",
     "https://anaconda.com/press/anaconda-acquires-kilo-code"
-   ]
+   ],
+   "watch": [
+    "https://kilo.ai/pricing"
+   ],
+   "watch_name": "Kilo"
   },
   {
    "kind": "coding tool",
@@ -1308,6 +1347,9 @@
    "sources": [
     "https://whathetech.net/ai-compare/tools/zed",
     "https://aitoolpodium.com/tools/zed/"
+   ],
+   "watch": [
+    "https://zed.dev/pricing"
    ]
   },
   {
@@ -1326,7 +1368,12 @@
    "sources": [
     "https://better-design.com/blog/jetbrains-ai",
     "https://promoclock.co/en/tools/jetbrains-ai/"
-   ]
+   ],
+   "watch": [
+    "https://www.jetbrains.com/ai-ides/buy/",
+    "https://promoclock.co/en/tools/jetbrains-ai/"
+   ],
+   "watch_name": "JetBrains"
   },
   {
    "kind": "coding tool",
@@ -1344,6 +1391,9 @@
    "sources": [
     "https://olumia.dev/blog/amazon-q-developer-pricing-pro-limits-kiro",
     "https://www.finout.io/blog/what-is-amazon-q"
+   ],
+   "watch": [
+    "https://kiro.dev/pricing/"
    ]
   },
   {
@@ -1362,6 +1412,9 @@
    "sources": [
     "https://better-design.com/blog/warp-terminal",
     "https://hokai.io/hub/tools/warp"
+   ],
+   "watch": [
+    "https://www.warp.dev/pricing"
    ]
   },
   {
@@ -1380,6 +1433,9 @@
    "sources": [
     "https://agenticindex.io/vendors/ampcode",
     "https://wetheflywheel.com/en/radar/amp-review/"
+   ],
+   "watch": [
+    "https://ampcode.com/pricing"
    ]
   },
   {
@@ -1398,7 +1454,11 @@
    "sources": [
     "https://techpilot.ai/tools/factory-droid/",
     "https://amplifying.ai/coding-agents/factory-droid"
-   ]
+   ],
+   "watch": [
+    "https://factory.com/pricing"
+   ],
+   "watch_name": "Factory"
   },
   {
    "kind": "coding tool",
@@ -1416,6 +1476,9 @@
    "sources": [
     "https://aider.chat/docs/",
     "https://github.com/Aider-AI/aider"
+   ],
+   "watch": [
+    "https://aider.chat/"
    ]
   },
   {
@@ -1436,6 +1499,9 @@
     "https://www.getmaxim.ai/articles/sagemaker-vs-bedrock/",
     "https://dbbsoftware.com/insights/sagemaker-vs-bedrock",
     "https://www.cloudzero.com/blog/amazon-bedrock-pricing/"
+   ],
+   "watch": [
+    "https://aws.amazon.com/bedrock/pricing/"
    ]
   },
   {
@@ -1455,7 +1521,11 @@
     "https://iadecider.com/articles/microsoft-foundry-review",
     "https://www.exploreai.directory/tools/azure-ai-foundry",
     "https://wenfeng.my/azure-ai-foundry-model-catalog-enterprise/"
-   ]
+   ],
+   "watch": [
+    "https://azure.microsoft.com/en-us/pricing/details/ai-foundry/"
+   ],
+   "watch_name": "Foundry"
   },
   {
    "kind": "cloud platform",
@@ -1474,7 +1544,11 @@
     "https://hokai.io/hub/services/google-vertex-ai",
     "https://www.spheron.network/blog/vertex-ai-model-garden-pricing-2026-cost-vs-self-hosted/",
     "https://www.betterclaw.io/blog/google-vertex-ai-agent-builder"
-   ]
+   ],
+   "watch": [
+    "https://cloud.google.com/gemini-enterprise-agent-platform/pricing"
+   ],
+   "watch_name": "Agent Platform"
   },
   {
    "kind": "cloud platform",
@@ -1493,6 +1567,9 @@
     "https://www.cloudzero.com/blog/openrouter-pricing/",
     "https://www.experientiallabs.ai/blog/what-is-openrouter",
     "https://techpilot.ai/tools/openrouter/"
+   ],
+   "watch": [
+    "https://openrouter.ai/pricing"
    ]
   }
  ]
