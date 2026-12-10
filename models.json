@@ -1201,6 +1201,24 @@
  ],
  "tools": [
   {
+   "kind": "coding tool",
+   "id": "github-copilot",
+   "name": "GitHub Copilot",
+   "maker": "GitHub (owned by Microsoft)",
+   "about": "GitHub's coding assistant for editors, the command line and github.com, sold as monthly plans with a pool of usage credits.",
+   "runs_short": "Anthropic, OpenAI, Google, xAI",
+   "paid_service": "Copilot plans with usage credits",
+   "price_short": "Free; Pro $10 a month",
+   "runs": "Claude, GPT, Gemini and Grok models, plus Kimi and Microsoft's own models on business plans. Whether you can bring your own developer key was not confirmed.",
+   "pricing": "Free with limits; Pro $10 a month with 1,500 credits; Pro+ $39 with 7,000; Max $100 with 20,000. Business is $19 and Enterprise $39 per seat a month with shared credit pools. Billing moved to usage-based credits this year.",
+   "strengths": "Built into GitHub and the major editors, with a broad multi-maker model list and a cheap entry plan.",
+   "watch_outs": "Microsoft builds some models of its own and is closely tied to OpenAI, so this is the least independent tool on the list.",
+   "sources": [
+    "https://docs.github.com/en/copilot/get-started/plans",
+    "https://github.blog/news-insights/company-news/github-copilot-is-moving-to-usage-based-billing/"
+   ]
+  },
+  {
    "id": "opencode",
    "name": "OpenCode",
    "kind": "coding tool",
@@ -1217,6 +1235,187 @@
     "https://openagents.org/agents/opencode",
     "https://caprock.dev/guides/opencode-pricing/",
     "https://replicas.dev/resources/opencode-go-vs-zen"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "devin-desktop",
+   "name": "Devin Desktop (formerly Windsurf)",
+   "maker": "Cognition",
+   "about": "An agent-focused code editor. Cognition bought Windsurf in 2025 and is reported to have renamed it Devin Desktop in June 2026.",
+   "runs_short": "Anthropic, OpenAI, Google",
+   "paid_service": "Pro, Max and Teams plans",
+   "price_short": "Free; Pro $20 a month",
+   "runs": "Claude, GPT and Gemini models, plus Cognition's own free coding model. Bring-your-own-key support was not confirmed.",
+   "pricing": "Free; Pro $20 a month; Teams $40 per seat; Max $200, per Cognition's March 2026 pricing post. Paid plans use daily and weekly quotas, with extra usage billed at model list prices.",
+   "strengths": "A polished agent editor with a free tier and the top Claude and GPT models under one subscription.",
+   "watch_outs": "The rename comes from page titles and a third-party listing, not a page I read in full, and the prices are from March. Cognition also builds a small coding model of its own.",
+   "sources": [
+    "https://devin.ai/blog/windsurf-pricing-plans",
+    "https://devin.ai/blog/windsurf-is-now-devin-desktop"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "cline",
+   "name": "Cline",
+   "maker": "Cline Bot Inc.",
+   "about": "An open-source coding agent for Visual Studio Code and the command line that you point at your own model provider or at Cline's credits.",
+   "runs_short": "Almost any maker",
+   "paid_service": "ClinePass, plus pay-as-you-go credits",
+   "price_short": "Free; ClinePass $9.99 a month",
+   "runs": "Anthropic, OpenAI, Google, DeepSeek and many others, through your own developer keys, cloud accounts or Cline credits.",
+   "pricing": "The extension is free with no seat fee; you pay for model usage. ClinePass is $9.99 a month for open-weight models such as Kimi, DeepSeek, MiniMax and Qwen.",
+   "strengths": "Free, open source and works with nearly any provider, with a cheap flat fee for open-weight models.",
+   "watch_outs": "Several of its engineers joined OpenAI's Codex team in January 2026. Cline said there was no acquisition and that it remains independent.",
+   "sources": [
+    "https://cline.bot/pricing",
+    "https://cline.bot/cline-pass",
+    "https://www.aicentralresources.com/tool/cline"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "kilo-code",
+   "name": "Kilo Code",
+   "maker": "Kilo Code, reported acquired by Anaconda in July 2026",
+   "about": "An open-source coding agent with its own model gateway, supporting your own developer keys and pay-as-you-go credits.",
+   "runs_short": "Almost any maker",
+   "paid_service": "Kilo Gateway credits and Kilo Pass",
+   "price_short": "Free; Kilo Pass $19 a month",
+   "runs": "More than 500 models from over 60 providers through its gateway, including Anthropic, OpenAI and Google, plus local models. Your own developer key works on every plan.",
+   "pricing": "Free for individuals; Teams $15 per user a month. Model usage is billed at provider rates with no markup and a 5 percent fee on credit purchases. Kilo Pass is $19 a month and adds bonus credits.",
+   "strengths": "No markup on model prices, keys accepted everywhere, and a very large model catalog.",
+   "watch_outs": "The Anaconda ownership is from Kilo's pricing page and press-release titles, not read in full.",
+   "sources": [
+    "https://kilo.ai/pricing",
+    "https://anaconda.com/press/anaconda-acquires-kilo-code"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "zed",
+   "name": "Zed",
+   "maker": "Zed Industries",
+   "about": "A fast, open-source code editor with built-in agent features that also runs outside agents such as Claude Agent and Codex.",
+   "runs_short": "Almost any maker",
+   "paid_service": "Zed Pro hosted models",
+   "price_short": "Free; Pro $10 a month",
+   "runs": "Anthropic, OpenAI, Google, Mistral, DeepSeek and others through your own developer keys, local models, or Zed's hosted models on Pro.",
+   "pricing": "The editor is free, and using your own keys costs nothing extra. Pro is $10 a month with $5 of tokens included, then usage at about list price plus 10 percent. Business is $30 per seat.",
+   "strengths": "The editor itself is the draw, and its pricing is among the fairest: bring a key and pay Zed nothing.",
+   "watch_outs": "Details are from third-party trackers; one older page still shows Pro at $20.",
+   "sources": [
+    "https://whathetech.net/ai-compare/tools/zed",
+    "https://aitoolpodium.com/tools/zed/"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "jetbrains-ai",
+   "name": "JetBrains AI (with Junie)",
+   "maker": "JetBrains",
+   "about": "The paid assistant and Junie coding agent built into IntelliJ IDEA, PyCharm and the other JetBrains editors.",
+   "runs_short": "Anthropic, OpenAI, Google, xAI",
+   "paid_service": "AI Pro and AI Ultimate credit plans",
+   "price_short": "Free; AI Pro $10 a month",
+   "runs": "Runs Junie alongside Claude Agent, Codex and Gemini agents. Outside models are billed at list price with no surcharge, and you can bring your own developer key or use local models.",
+   "pricing": "AI Free includes 3 credits every 30 days; AI Pro is $10 a month with 10 credits; AI Ultimate is $30 with 35. One credit is one dollar of usage. AI Pro is included with the All Products Pack.",
+   "strengths": "The natural choice if you already work in JetBrains editors.",
+   "watch_outs": "Ten credits go quickly with daily agent use. Details are from third-party trackers.",
+   "sources": [
+    "https://better-design.com/blog/jetbrains-ai",
+    "https://promoclock.co/en/tools/jetbrains-ai/"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "kiro",
+   "name": "Kiro",
+   "maker": "Amazon Web Services",
+   "about": "Amazon's coding editor and agent built around writing a specification first. It replaces Amazon Q Developer.",
+   "runs_short": "Mostly Anthropic",
+   "paid_service": "Kiro credit plans",
+   "price_short": "Free; Pro $20 a month",
+   "runs": "Models run through Amazon Bedrock, with Claude the headline choice. Bring-your-own-key support was not confirmed.",
+   "pricing": "Free with 50 credits a month; Pro $20 for 1,000 credits; Pro+ $40 for 2,000; Power $200 for 10,000, with extra credits at 4 cents each.",
+   "strengths": "Structured, specification-driven work, and the supported path for teams already on Amazon Web Services.",
+   "watch_outs": "Amazon Q Developer's editor plugins and paid plans lose support on 2027-04-30. Amazon also builds models of its own. Details are from third-party trackers.",
+   "sources": [
+    "https://olumia.dev/blog/amazon-q-developer-pricing-pro-limits-kiro",
+    "https://www.finout.io/blog/what-is-amazon-q"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "warp",
+   "name": "Warp",
+   "maker": "Warp",
+   "about": "A terminal app with a built-in coding agent. The terminal client has been open source since April 2026.",
+   "runs_short": "Anthropic, OpenAI, Google",
+   "paid_service": "Build, Max and Business plans",
+   "price_short": "Terminal free; Build $20 a month",
+   "runs": "Frontier and open-weight models through Warp's plans, or your own OpenAI, Anthropic or Google keys, a compatible endpoint, or a ChatGPT sign-in.",
+   "pricing": "The terminal is free. Build is $20 a month, Max $200 and Business $50 per user. Since mid-2026 the free plan includes no agent usage of its own.",
+   "strengths": "Agent work without leaving the terminal, with the option to bring your own key.",
+   "watch_outs": "Using your own key is limited to individuals and companies of ten or fewer. Details are from third-party trackers.",
+   "sources": [
+    "https://better-design.com/blog/warp-terminal",
+    "https://hokai.io/hub/tools/warp"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "amp",
+   "name": "Amp",
+   "maker": "Amp Frontier Corporation (spun out of Sourcegraph in December 2025)",
+   "about": "A coding agent that runs each task on its own hosted or self-hosted machine, so work continues after you close the laptop.",
+   "runs_short": "Several makers",
+   "paid_service": "Hosted machine time and pass-through credits",
+   "price_short": "Free with own keys; $20 a month tier",
+   "runs": "Frontier models chosen by Amp. The agent is free when you bring your own model subscription or developer keys.",
+   "pricing": "Free Hobby tier; Megawatt $20 a month and Gigawatt $200 cover Amp-hosted machine time. Model costs are separate and passed through without markup.",
+   "strengths": "No markup on model costs, and agents that keep running on their own machines.",
+   "watch_outs": "Pricing was restructured in September 2026 and older write-ups describe a different scheme. Details are from third-party trackers.",
+   "sources": [
+    "https://agenticindex.io/vendors/ampcode",
+    "https://wetheflywheel.com/en/radar/amp-review/"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "factory-droid",
+   "name": "Factory Droid",
+   "maker": "Factory",
+   "about": "A model-independent coding agent for desktop, terminal and automation, aimed at long-running team work.",
+   "runs_short": "Anthropic, OpenAI, Google, xAI",
+   "paid_service": "Pro, Plus and Max plans",
+   "price_short": "Pro $20 a month",
+   "runs": "Claude, GPT, Gemini and Grok models plus a pool of open-weight models, with automatic routing. Your own developer key is supported.",
+   "pricing": "Pro $20, Plus $100 and Max $200 a month for individuals; Teams is $60 a month plus $40 per seat. Plans are rolling usage limits, and pricier models use them up faster.",
+   "strengths": "One subscription across the major makers, with tooling for long multi-step jobs.",
+   "watch_outs": "No free plan is listed, and limits are relative, not published token counts. Details are from third-party trackers.",
+   "sources": [
+    "https://techpilot.ai/tools/factory-droid/",
+    "https://amplifying.ai/coding-agents/factory-droid"
+   ]
+  },
+  {
+   "kind": "coding tool",
+   "id": "aider",
+   "name": "Aider",
+   "maker": "Open-source project",
+   "about": "A free, open-source command-line tool for pair programming with a model on your own code repository.",
+   "runs_short": "Almost any maker",
+   "paid_service": "None",
+   "price_short": "Free; you pay the maker",
+   "runs": "OpenAI, Anthropic, Google, xAI, DeepSeek and many others, plus local models. You supply your own developer keys.",
+   "pricing": "No plan and no credits. You pay only your model provider's usage charges.",
+   "strengths": "Lightweight and scriptable, with no subscription and no middleman.",
+   "watch_outs": "No paid service or support behind it, and recent release activity was not checked.",
+   "sources": [
+    "https://aider.chat/docs/",
+    "https://github.com/Aider-AI/aider"
    ]
   }
  ]
