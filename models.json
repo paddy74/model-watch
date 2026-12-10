@@ -1417,6 +1417,83 @@
     "https://aider.chat/docs/",
     "https://github.com/Aider-AI/aider"
    ]
+  },
+  {
+   "kind": "cloud platform",
+   "id": "amazon-bedrock",
+   "name": "Amazon Bedrock",
+   "maker": "Amazon Web Services",
+   "about": "Amazon's per-token service for ready-made models from several makers, called through one Amazon account.",
+   "runs_short": "Anthropic, Meta, Mistral, Amazon",
+   "paid_service": "Per token, on the Amazon bill",
+   "price_short": "About list price; batch half off",
+   "runs": "Anthropic, Meta, Mistral, Cohere and others, plus Amazon's own Nova models. Prompts stay inside Amazon, and the model makers do not see them.",
+   "pricing": "Pay per token with no commitment. Batch jobs run at up to 50 percent off, and there are flexible, priority and reserved tiers. Anthropic notes that regional endpoints cost 10 percent more than global ones.",
+   "also": "Amazon SageMaker is the sibling service for training, fine-tuning and hosting your own or open-weight models on machines rented by the hour. Its catalog lists close to 1,000 models but not Claude, and it only beats Bedrock on cost at steady, high volume.",
+   "strengths": "One contract, one bill and Amazon's security controls if you already run on Amazon Web Services.",
+   "watch_outs": "Short model names can point at older versions than on the maker's own platform. Details are from third-party guides.",
+   "sources": [
+    "https://www.getmaxim.ai/articles/sagemaker-vs-bedrock/",
+    "https://dbbsoftware.com/insights/sagemaker-vs-bedrock",
+    "https://www.cloudzero.com/blog/amazon-bedrock-pricing/"
+   ]
+  },
+  {
+   "kind": "cloud platform",
+   "id": "microsoft-foundry",
+   "name": "Microsoft Foundry (formerly Azure AI Foundry)",
+   "maker": "Microsoft",
+   "about": "Microsoft's Azure platform for building on models from OpenAI, Anthropic, xAI, DeepSeek, Meta, Mistral and Microsoft itself.",
+   "runs_short": "OpenAI, Anthropic, xAI, more",
+   "paid_service": "Per token, on the Azure bill",
+   "price_short": "Tracks maker list prices",
+   "runs": "All of the OpenAI models, plus selected models from DeepSeek, Meta, Mistral, Cohere and xAI sold by Microsoft, and Claude sold through the Azure Marketplace.",
+   "pricing": "Pay-as-you-go token rates that track the makers' list prices, with batch at half price and reserved capacity for steady loads. Claude is billed in Claude Consumption Units at 1 cent each, which Microsoft describes as a billing format, not a price change.",
+   "strengths": "GPT and Claude under one Azure contract, with Microsoft's governance tooling.",
+   "watch_outs": "Two billing schemes run side by side, and third-party price tables disagree on some models. Details are from third-party guides.",
+   "sources": [
+    "https://iadecider.com/articles/microsoft-foundry-review",
+    "https://www.exploreai.directory/tools/azure-ai-foundry",
+    "https://wenfeng.my/azure-ai-foundry-model-catalog-enterprise/"
+   ]
+  },
+  {
+   "kind": "cloud platform",
+   "id": "google-agent-platform",
+   "name": "Gemini Enterprise Agent Platform (formerly Vertex AI)",
+   "maker": "Google Cloud",
+   "about": "Google Cloud's managed platform, renamed from Vertex AI in April 2026. Its Model Garden carries Gemini alongside Claude and open models.",
+   "runs_short": "Google, Anthropic, open models",
+   "paid_service": "Per token, on the Google Cloud bill",
+   "price_short": "Claude at list; open models cost more",
+   "runs": "More than 200 models: Gemini, Claude, Mistral, and open-weight models such as Llama and Gemma.",
+   "pricing": "Claude costs the same as buying direct on global endpoints and 10 percent more on regional ones. Open-weight models carry a markup over specialist hosts, reported at roughly 40 to 55 percent for Llama.",
+   "strengths": "Gemini and Claude behind one programming interface for teams already on Google Cloud.",
+   "watch_outs": "It belongs to a model maker, so it is not neutral ground, and the rename left names inconsistent across Google's pages. Details are from third-party guides.",
+   "sources": [
+    "https://hokai.io/hub/services/google-vertex-ai",
+    "https://www.spheron.network/blog/vertex-ai-model-garden-pricing-2026-cost-vs-self-hosted/",
+    "https://www.betterclaw.io/blog/google-vertex-ai-agent-builder"
+   ]
+  },
+  {
+   "kind": "cloud platform",
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "maker": "OpenRouter",
+   "about": "A gateway that puts hundreds of models from many makers and hosts behind one key and one prepaid balance.",
+   "runs_short": "Almost any maker",
+   "paid_service": "Prepaid credits",
+   "price_short": "List price plus a 5.5 percent fee",
+   "runs": "Around 600 models from more than 80 providers (trackers give different counts), including OpenAI, Anthropic and Google, with automatic fallback between hosts. Your own developer keys work too.",
+   "pricing": "No markup on tokens. The fee is 5.5 percent when you buy credits, or 8 percent on the Business plan. Using your own keys is free up to $25,000 of usage a month, then 5 percent. Some models are free with a cap of 50 requests a day.",
+   "strengths": "The quickest way to try or switch between makers without separate accounts. This site takes its prices from OpenRouter's public catalog.",
+   "watch_outs": "For open-weight models the listed price is one host's, which can differ from the maker's own price. Fee details are from third-party guides.",
+   "sources": [
+    "https://www.cloudzero.com/blog/openrouter-pricing/",
+    "https://www.experientiallabs.ai/blog/what-is-openrouter",
+    "https://techpilot.ai/tools/openrouter/"
+   ]
   }
  ]
 }
