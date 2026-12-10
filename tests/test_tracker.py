@@ -2,7 +2,6 @@
 import copy
 import pathlib
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
@@ -22,10 +21,8 @@ def entry(cid, created, prompt="0.000001", outputs=("text",)):
 
 
 class TrackerTests(unittest.TestCase):
-    def test_sample_data_builds(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            page = tracker.build(copy.deepcopy(BASE), pathlib.Path(tmp) / "index.html")
-            self.assertIn('"name": "One"', page.read_text())
+    def test_page_loads_the_data_file(self):
+        self.assertIn('fetch("models.json")', (tracker.ROOT / "template.html").read_text())
 
     @unittest.skipUnless(tracker.DATA.exists(), "site branch is not checked out in site/")
     def test_site_data_is_valid(self):
