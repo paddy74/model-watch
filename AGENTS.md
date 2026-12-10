@@ -1,0 +1,12 @@
+# Model Watch: notes for coding agents
+
+Read `README.md` first. The short version:
+
+- `main` holds code only. The page is `template.html`. The data lives on the `site` branch as `models.json`, checked out into `site/` with `git worktree add site site`.
+- The page and the data are published separately to the Claude artifact "Model Watch" (slug `97e1d6e1-a0ac-447e-9f2e-3a3470902033`). The page goes up as `index.html`, the data as `models.json`.
+- **If you change `template.html`, publish it in the same session:** run the tests, then publish `template.html` to that artifact as `index.html`, changing no other file. Do not wait for the scheduled task; it only publishes data.
+- Do not edit `models.json` by hand. Use `python3 scripts/tracker.py apply PATCH`, which stamps dates and change log lines.
+- Never push to `main`, tag, or open a pull request unless the owner asks. The scheduled task pushes only to `site`.
+- Spell out all acronyms in files and messages for the owner.
+- Preview locally with `python3 scripts/tracker.py preview`, then serve `site/` as it prints.
+- Keep it small: standard library only, bare minimum tests, no build step.

@@ -7,13 +7,15 @@ checked out in the site/ folder (or wherever MODEL_WATCH_SITE points).
   tracker.py check            refresh prices and context sizes from the public OpenRouter
                               catalog and list unseen models in pending.json
   tracker.py apply PATCH      merge a small patch (new or changed models and providers)
-  tracker.py build            validate the data and write site/index.html
+  tracker.py validate         check the data file
+  tracker.py preview          copy the page next to the data so site/ can be served locally
 """
 import copy
 import datetime
 import json
 import os
 import pathlib
+import shutil
 import sys
 import urllib.request
 
@@ -172,14 +174,17 @@ def fetch_catalog():
         return json.load(response)["data"]
 
 
-def build(data, out=None):
+def require_valid(data):
     problems = validate(data)
     if problems:
         sys.exit("Data problems:\n  " + "\n  ".join(problems))
-    template = (ROOT / "template.html").read_text()
-    out = out or SITE / "index.html"
-    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    out.write_text(template.replace("/*DATA*/null", payload))
+
+
+def preview(data):
+    """The page loads models.json at run time, so a local preview is just the page beside the data."""
+    require_valid(data)
+    out = SITE / "index.html"
+    shutil.copyfile(ROOT / "template.html", out)
     return out
 
 
@@ -196,8 +201,11 @@ def main(argv):
         save(apply_patch(data, load(argv[2])))
         PENDING.unlink(missing_ok=True)  # safe to repeat: the same patch applied twice changes nothing
         print("applied")
-    elif command == "build":
-        print(build(data))
+    elif command == "validate":
+        require_valid(data)
+        print("valid")
+    elif command == "preview":
+        print(f"{preview(data)}\nServe it with: python3 -m http.server --directory {SITE}")
     else:
         sys.exit(__doc__)
 

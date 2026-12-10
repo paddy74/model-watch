@@ -2,12 +2,14 @@
 
 A one-page tracker of current language models from the leading providers. One data file goes in, one static page comes out. Python standard library only; no dependencies.
 
-## Two branches
+## How it is split
 
-| Branch | Holds | Who writes to it |
-|---|---|---|
-| `main` | Code only: scripts, page template, tests, this file | You |
-| `site` | `models.json` (the data) and `index.html` (the built page) | The scheduled run |
+| Part | Lives in | Published as | Updated by |
+|---|---|---|---|
+| The page | `template.html` on `main` | `index.html` in the artifact | Whoever changes the template, in the same session |
+| The data | `models.json` on `site` | `models.json` in the artifact | The weekly scheduled task |
+
+The page loads `models.json` when it opens, so there is no build step and neither part can make the other stale: a new page picks up the current data, and new data shows in the current page.
 
 The two branches share no history. On `main`, the `site/` folder is ignored; it is where the `site` branch gets checked out as a second working folder:
 
@@ -15,39 +17,39 @@ The two branches share no history. On `main`, the `site/` folder is ignored; it 
 git worktree add site site
 ```
 
-The scheduled run only ever pushes to `site`, so `main` can stay protected. Set `MODEL_WATCH_SITE` to use a different folder.
+The scheduled task only ever pushes to `site`, so `main` can stay protected. Set `MODEL_WATCH_SITE` to use a different folder.
 
 ## Layout
 
 | Path | Branch | What it is |
 |---|---|---|
-| `scripts/tracker.py` | main | Three commands: `check`, `apply`, `build` |
-| `template.html` | main | The page. It reads the data that the build step embeds |
-| `tests/test_tracker.py` | main | Six tests. They use sample data, so they pass without the site branch; one extra test validates the real data when `site/` is present |
+| `template.html` | main | The page: Feed, Models, Compare and Providers tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
+| `scripts/tracker.py` | main | Commands: `check`, `apply`, `validate`, `preview` |
+| `tests/test_tracker.py` | main | Six tests on sample data; one more validates the real data when `site/` is present |
+| `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
-| `site/index.html` | site | Built page (this is what gets published) |
-
-## The page
-
-Four tabs: Feed (changes from the last 30 days, at most 12, with a "View all" switch to the full history), Models, Compare, and Providers. A theme button cycles system, light and dark. Icons are from the Lucide set (ISC license), taken from Iconify's package and embedded in `template.html`, so the page loads nothing but its fonts.
-
-A change to `template.html` reaches the live page only when the page is rebuilt and republished. The scheduled task does that only when the data changes, so rebuild and republish by hand after editing the template.
 
 ## Commands
 
 ```
 python3 scripts/tracker.py check          # sync numbers from the public catalog, list unseen models
 python3 scripts/tracker.py apply PATCH    # merge a small patch file into the data
-python3 scripts/tracker.py build          # validate and write site/index.html
+python3 scripts/tracker.py validate       # check the data file
+python3 scripts/tracker.py preview        # copy the page beside the data, then serve site/ locally
 python3 -m unittest discover tests
 ```
+
+## Publishing
+
+- **Page:** after changing `template.html`, publish it to the Model Watch artifact as `index.html`, leaving `models.json` alone. This is a manual step in the session that made the change; GitHub cannot publish to a Claude artifact.
+- **Data:** the scheduled task publishes `site/models.json` to the artifact as `models.json`, leaving `index.html` alone.
 
 ## How an update works
 
 1. **`check` (script, no model cost).** Downloads the public OpenRouter model catalog, which lists every provider's models with prices and context sizes. For tracked models it updates price and context size and writes a change log line when a price moves. Models from tracked providers that appeared since the last run go to `pending.json`. It prints `PENDING n`.
 2. **Write a patch (the only step that needs a model, and only when `n` is above zero).** Read `pending.json`, decide which entries are worth a card (skip snapshots, variants and niche models), and write a patch holding only the fields a script cannot know: `best_for`, `notes`, `tier`, `access`, `sources`, plus `status` changes for retired models. One page fetch per new model, from the provider's own documentation.
 3. **`apply` (script).** Merges the patch, stamps `first_seen` and `updated`, and writes the change log lines. Dates and log entries never come from the model. Apply also marks the pending models as handled, so run it even with an empty patch (`{}`) when none of them deserve a card.
-4. **Test and build (script), then commit and push inside `site/`.**
+4. **Test and validate (script), then commit and push `models.json` inside `site/` and publish it.**
 
 Patch shape:
 
@@ -61,7 +63,7 @@ Patch shape:
 
 ## Running it twice
 
-Every step is safe to repeat. `build` always gives the same page for the same data. `check` run twice finds the same pending models until `apply` has run. `apply` with the same patch changes nothing the second time.
+Every step is safe to repeat. `check` run twice finds the same pending models until `apply` has run. `apply` with the same patch changes nothing the second time.
 
 `models.json` is state, not a cache: first-seen dates, the change log and the written descriptions cannot be rebuilt from a fresh run. That is why it is committed to the `site` branch after each update.
 
@@ -78,8 +80,8 @@ A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6
 1. Clones `main` and checks out `site` into `site/`.
 2. Runs `check`. If new models are pending, one helper on Claude Haiku 5.5 writes the patch, and `apply` merges it (an empty patch when none deserve a card).
 3. On the first Friday of each month, re-reads the access notes for OpenAI, Anthropic, Google and xAI and patches them only if something changed.
-4. Runs the tests and the build. On failure it stops without pushing.
-5. If the data really changed, commits and pushes `site`, then republishes `site/index.html` to the Model Watch artifact. It never commits to or pushes `main`.
+4. Runs the tests and validates the data. On failure it stops without pushing.
+5. If the data really changed, commits and pushes `models.json` to `site`, then publishes that one file to the Model Watch artifact. It never touches the page, and never commits to or pushes `main`.
 
 Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind. Daily runs would mostly find nothing while still paying for a session each time.
 
@@ -91,12 +93,11 @@ The task's full prompt lives in the task itself; edit it there, not here.
 
 | File | State | What it does |
 |---|---|---|
-| `.github/workflows/tests.yml` | On | Runs the tests on every push and pull request to `main`. When the `site` branch exists it also validates the real data and builds the page |
-| `.github/disabled/update-site.yml` | Off | Scripted update and push to `site`, with no model step. GitHub ignores it in this folder. Move it into `.github/workflows/` to switch it on |
+| `.github/workflows/tests.yml` | On | Runs the tests on every push and pull request to `main`. When the `site` branch exists it also validates the real data |
+| `.github/disabled/update-data.yml` | Off | Scripted data update and push to `site`, with no model step. GitHub ignores it in this folder. Move it into `.github/workflows/` to switch it on |
 
-The Claude scheduled task above is what updates and publishes the site.
+The Claude scheduled task above is what updates and publishes the data.
 
 ## Open decisions
 
-- Where the page is served from. Today it is a Claude artifact that the run republishes. Because `site` holds a ready-to-serve `index.html`, GitHub Pages could serve that branch directly instead.
 - Whether to add more providers (for example Alibaba Qwen). Add a provider entry with its catalog prefix and the check picks up its models.

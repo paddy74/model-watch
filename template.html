@@ -14,6 +14,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0f1514;--surface:#18211f;--ink:#e5edeb;--muted:#93a3a0;--line:#2b3936;--accent:#56c6b6;--fresh:#f0a35a;--fresh-bg:#33261a;--warn:#ef8a78}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
 h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
 a{color:var(--accent)}
@@ -51,7 +52,7 @@ nav .count{background:var(--fresh);color:var(--surface);border-radius:9px;paddin
       <circle cx="16" cy="16" r="1.7" fill="var(--surface)"/>
       <circle cx="22.4" cy="20.6" r="2.5" fill="var(--fresh)" stroke="var(--accent)" stroke-width="1"/>
     </svg>
-    <div><h1>Model Watch</h1><p id="stamp"></p></div>
+    <div><h1>Model Watch</h1><p id="stamp">Loading model data…</p></div>
   </div>
   <button class="btn" id="themeBtn" type="button"></button>
 </header>
@@ -148,6 +149,10 @@ dialog dd{margin:0;overflow-wrap:anywhere}
       <label class="row"><input type="checkbox" id="retired"> Show retired</label>
     </div>
     <div class="tools" id="provChips"></div>
+    <div class="row" style="margin-bottom:12px;min-height:30px">
+      <span class="muted" id="modelCount" aria-live="polite"></span>
+      <button class="btn" id="clearFilters" type="button" hidden></button>
+    </div>
     <div class="grid" id="modelGrid"></div>
   </section>
 
@@ -164,15 +169,15 @@ dialog dd{margin:0;overflow-wrap:anywhere}
   </section>
 
   <section id="v-providers" hidden>
-    <div class="tools" id="provJump"></div>
     <div class="grid" id="provGrid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
   </section>
 </main>
+<div class="sr" id="announce" aria-live="polite"></div>
 <div id="pickBar" hidden><span id="pickText"></span><button class="btn" id="pickClear" type="button">Clear</button></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="body" id="dlgBody"></div></dialog>
 
 <script>
-const DATA = /*DATA*/null;
+let DATA;  // loaded from models.json, which is published beside this page
 const COLORS = {openai:"#3d8f6f",anthropic:"#c9703f",google:"#3f7fd6",xai:"#7d7d86",deepseek:"#5a63d8",meta:"#2a9fc0",mistral:"#d6922a"};
 const ICONS = {"rss":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></g>","boxes":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3zM7 16.5l-4.74-2.85M7 16.5l5-3m-5 3v5.17m5-8.17V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5zm5 3l-5-3m5 3l4.74-2.85M17 16.5v5.17\"/><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3l5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0zM12 8L7.26 5.15M12 8l4.74-2.85M12 13.5V8\"/></g>","columns-2":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 3v18\"/></g>","wrench":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>","search":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"m21 21l-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></g>","sun":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></g>","moon":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","monitor":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4\"/></g>","chevron-down":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m6 9l6 6l6-6\"/>","chevron-up":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 15l-6-6l-6 6\"/>","x":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M18 6L6 18M6 6l12 12\"/>","circle-plus":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8m-4-4v8\"/></g>","tag":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/></g>","archive":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4\"/></g>","info":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4m0-4h.01\"/></g>","smartphone":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"12\" height=\"20\" x=\"6\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/></g>","terminal":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 19h8M4 17l6-6l-6-6\"/>","code-xml":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16\"/>","download":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10l5 5l5-5\"/></g>","external-link":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M15 3h6v6m-11 5L21 3m-3 10v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","scale":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10\"/></g>","list":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13\"/>"};
 const $ = id => document.getElementById(id);
@@ -186,13 +191,16 @@ const price = m => m.price_in == null ? (m.open_weights ? "Open weights" : "Not 
 
 // "New since last visit": the baseline only moves forward when at least 12 hours passed since the last visit,
 // so reopening the page the same day keeps the highlights.
-const fallback = new Date(Date.parse(DATA.updated) - 14 * 864e5).toISOString().slice(0, 10);
-let baseline = fallback;
-try {
-  const s = JSON.parse(localStorage.getItem("modelwatch.seen")) || {seen: fallback, prev: fallback, at: 0};
-  if (Date.now() - s.at > 432e5) { s.prev = s.seen; s.seen = DATA.updated; s.at = Date.now(); localStorage.setItem("modelwatch.seen", JSON.stringify(s)); }
-  baseline = s.prev;
-} catch (e) {}
+let baseline = "";
+function initBaseline() {
+  const fallback = new Date(Date.parse(DATA.updated) - 14 * 864e5).toISOString().slice(0, 10);
+  baseline = fallback;
+  try {
+    const s = JSON.parse(localStorage.getItem("modelwatch.seen")) || {seen: fallback, prev: fallback, at: 0};
+    if (Date.now() - s.at > 432e5) { s.prev = s.seen; s.seen = DATA.updated; s.at = Date.now(); localStorage.setItem("modelwatch.seen", JSON.stringify(s)); }
+    baseline = s.prev;
+  } catch (e) {}
+}
 const isNew = m => (m.first_seen || "") > baseline;
 const isUpdated = m => !isNew(m) && (m.updated || "") > baseline;
 
@@ -272,7 +280,10 @@ function renderModels() {
     && (!provFilter.size || provFilter.has(m.provider))
     && (!q || [m.name, m.api_id, m.best_for, m.notes, provider(m.provider).name].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider) || (b.released || "").localeCompare(a.released || ""));
-  $("modelGrid").innerHTML = list.map(card).join("") || '<p class="empty">No models match. Clear a filter or turn on Show retired.</p>';
+  $("modelGrid").innerHTML = list.map(card).join("") || '<p class="empty">No models match. Clear the filters or turn on Show retired.</p>';
+  $("modelCount").textContent = `Showing ${list.length} of ${DATA.models.length} models`;
+  $("clearFilters").hidden = !(q || tier || retired || provFilter.size);
+  $("clearFilters").innerHTML = `${icon("x")} Clear filters`;
 }
 
 const MODEL_ROWS = [["Provider", m => provider(m.provider).name], ["Status", m => m.status], ["Tier", m => m.tier], ["Best for", m => m.best_for],
@@ -294,7 +305,11 @@ function renderCompare() {
     sel.innerHTML = items.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join("");
     sel.value = keep; sel.dataset.mode = cmpMode;
   });
-  const a = items.find(x => x.id === $("cmpA").value), b = items.find(x => x.id === $("cmpB").value);
+  const A = $("cmpA"), B = $("cmpB");
+  if (A.value === B.value) B.value = (items.find(x => x.id !== A.value) || items[0]).id;
+  [...A.options].forEach(o => o.disabled = o.value === B.value);
+  [...B.options].forEach(o => o.disabled = o.value === A.value);
+  const a = items.find(x => x.id === A.value), b = items.find(x => x.id === B.value);
   $("cmpTable").innerHTML = `<tr><th><span class="sr">Field</span></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>` + rows.map(([name, get]) => {
     const va = get(a) ?? "Not published", vb = get(b) ?? "Not published", d = va !== vb ? ' class="diff"' : "";
     const sr = d ? '<span class="sr">Differs: </span>' : "";
@@ -303,27 +318,38 @@ function renderCompare() {
 }
 
 const HARNESS_ICONS = {app: "smartphone", "coding tool": "terminal", "developer platform": "code-xml", "open weights": "download"};
+const dot = p => `<span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span>`;
+const liveModels = p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated");
 function renderProviders() {
-  const dot = p => `<span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span>`;
-  $("provJump").innerHTML = DATA.providers.map(p => `<button class="btn" data-jump="${p.id}">${dot(p)} ${esc(p.name)}</button>`).join("");
-  $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card" id="prov-${p.id}">
+  $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card">
     <h3>${dot(p)} ${esc(p.name)}</h3><div>${esc(p.summary)}</div>
-    <div><b>Pick it for:</b> ${esc(p.strengths)}</div><div><b>Watch out for:</b> ${esc(p.watch_outs)}</div>
-    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${esc(h.kind)}</span><br>${esc(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
-    <div class="harness row">${DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated").map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>
+    <div class="muted" style="font-size:13px">${liveModels(p).length} models · ${(p.harnesses || []).length} apps and tools</div>
+    <div class="row" style="margin-top:auto"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
   </article>`).join("");
+}
+
+function showDialog(html) { $("dlgBody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0; }
+
+function openProvider(id) {
+  const p = provider(id);
+  showDialog(`<div class="row dlgtop"><span class="prov">${dot(p)} Provider</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
+    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${esc(p.summary)}</div>
+    <div><b>Pick it for:</b> ${esc(p.strengths)}</div><div><b>Watch out for:</b> ${esc(p.watch_outs)}</div>
+    <h3 style="font-size:14px">Apps and tools</h3>
+    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${esc(h.kind)}</span><br>${esc(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
+    <h3 style="font-size:14px">Models</h3>
+    <div class="row">${liveModels(p).map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>`);
 }
 
 function openModel(id) {
   const m = model(id), p = provider(m.provider);
-  $("dlgBody").innerHTML = `<div class="row dlgtop">${chip(m.provider)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
+  showDialog(`<div class="row dlgtop">${chip(m.provider)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
     <h2 id="dlgTitle" style="margin:0">${esc(m.name)}</h2><div>${esc(m.best_for)}</div>
     <dl>${MODEL_ROWS.slice(1).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${esc(get(m) ?? "Not published")}</dd>`).join("")}
     <dt>Model identifier</dt><dd class="mono">${esc(m.api_id || "Not published")}</dd>
     <dt>Tracked since</dt><dd>${esc(m.first_seen || "")}${m.updated && m.updated !== m.first_seen ? `, updated ${esc(m.updated)}` : ""}</dd>
     <dt>Sources</dt><dd>${(m.sources || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ")}</dd></dl>
-    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${esc(h.note)}</div>`).join("") : ""}`;
-  $("dlg").showModal();
+    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${esc(h.note)}</div>`).join("") : ""}`);
 }
 
 let currentView = null;
@@ -337,6 +363,7 @@ function route() {
   if (one) $("pickText").textContent = `Comparing ${one.name}. Pick one more.`;
   if (view !== currentView) {  // a real tab change: start at the top and keep the active tab in sight
     currentView = view; scrollTo(0, 0);
+    $("announce").textContent = {feed: "Feed", models: "Models", compare: "Compare", providers: "Providers"}[view] + " view";
     document.querySelector('nav a[aria-current="page"]').scrollIntoView({inline: "center", block: "nearest"});
   }
 }
@@ -349,33 +376,43 @@ document.addEventListener("click", e => {
     const again = document.querySelector(`#v-${currentView} [data-pick="${id}"]`); if (again) again.focus(); }
   else if (t.dataset.prov) { provFilter.has(t.dataset.prov) ? provFilter.delete(t.dataset.prov) : provFilter.add(t.dataset.prov); renderModels();
     const again = document.querySelector(`[data-prov="${t.dataset.prov}"]`); if (again) again.focus(); }
-  else if (t.dataset.jump) document.getElementById("prov-" + t.dataset.jump).scrollIntoView({block: "start"});
+  else if (t.dataset.openprov) openProvider(t.dataset.openprov);
+  else if (t.id === "clearFilters") { $("q").value = ""; $("tierSel").value = ""; $("retired").checked = false; provFilter.clear(); renderModels(); $("q").focus(); }
   else if (t.id === "pickClear") { picked = []; route(); }
   else if (t.id === "feedMoreBtn") { feedShown += FEED_PAGE; renderFeedList(false); }
   else if (t.id === "dlgClose") $("dlg").close();
   else if (t.id === "feedToggle") { feedAll = !feedAll; renderFeedList(true); feedMore(); }
-  else if (t.id === "themeBtn") { theme = {system: "light", light: "dark", dark: "system"}[theme]; try { localStorage.setItem("modelwatch.theme", theme); } catch (e) {} applyTheme(); }
+  else if (t.id === "themeBtn") { themeChoice = (themeChoice || systemTheme()) === "dark" ? "light" : "dark"; try { localStorage.setItem("modelwatch.theme", themeChoice); } catch (e) {} applyTheme(); }
   else if (t.id === "modeModels" || t.id === "modeProviders") { cmpMode = t.id === "modeModels" ? "models" : "providers"; picked = []; renderCompare(); }
 });
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
 ["q", "tierSel", "retired"].forEach(id => $(id).addEventListener("input", renderModels));
 ["cmpA", "cmpB"].forEach(id => $(id).addEventListener("change", () => { picked = []; renderCompare(); }));
-addEventListener("hashchange", route);
-$("stamp").textContent = `${DATA.models.filter(m => m.status !== "deprecated").length} models from ${DATA.providers.length} providers. Data updated ${DATA.updated}.`;
+addEventListener("hashchange", () => DATA && route());
 
-// Theme: follows the system (or the host page) until the reader picks light or dark.
-const root = document.documentElement, hostTheme = root.getAttribute("data-theme");
-let theme = "system";
-try { theme = localStorage.getItem("modelwatch.theme") || "system"; } catch (e) {}
+// Theme: starts on the system (or host page) theme; the button flips between light and dark and remembers it.
+const root = document.documentElement, hostTheme = root.getAttribute("data-theme"), darkQuery = matchMedia("(prefers-color-scheme: dark)");
+let themeChoice = null;  // null means follow the system
+try { const t = localStorage.getItem("modelwatch.theme"); if (t === "light" || t === "dark") themeChoice = t; } catch (e) {}
+const systemTheme = () => hostTheme === "dark" || hostTheme === "light" ? hostTheme : darkQuery.matches ? "dark" : "light";
 function applyTheme() {
-  if (theme === "system") hostTheme ? root.setAttribute("data-theme", hostTheme) : root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
-  $("themeBtn").innerHTML = `${icon({system: "monitor", light: "sun", dark: "moon"}[theme])} ${{system: "System", light: "Light", dark: "Dark"}[theme]}`;
-  $("themeBtn").setAttribute("aria-label", `Theme: ${theme}. Switch theme`);
+  const now = themeChoice || systemTheme();
+  if (themeChoice) root.setAttribute("data-theme", themeChoice);
+  else hostTheme ? root.setAttribute("data-theme", hostTheme) : root.removeAttribute("data-theme");
+  $("themeBtn").innerHTML = `${icon(now === "dark" ? "moon" : "sun")} ${now === "dark" ? "Dark" : "Light"}`;
+  $("themeBtn").setAttribute("aria-label", `Switch to ${now === "dark" ? "light" : "dark"} theme`);
 }
+darkQuery.addEventListener("change", applyTheme);
 applyTheme();
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon) + " "));
-renderFeed(); route();
+
+function start(data) {
+  DATA = data; initBaseline();
+  $("stamp").textContent = `${DATA.models.filter(m => m.status !== "deprecated").length} models from ${DATA.providers.length} providers. Data updated ${DATA.updated}.`;
+  route();
+}
+fetch("models.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+  .catch(() => { $("stamp").textContent = "Could not load the model data. Reload the page. If this keeps happening, models.json was not published with the page."; });
 </script>
 </body>
 </html>
