@@ -11,3 +11,4 @@ Read `README.md` first. The short version:
 - Preview locally with `python3 scripts/tracker.py preview`, then serve `site/` as it prints.
 - Script first: anything a script can decide stays in `scripts/tracker.py`. A model is used only for card text and for reading pages the script flagged.
 - Keep it small: standard library only, bare minimum tests, no build step.
+- Versions: always pin the latest stable release (the long-term-support one where a project has such a thing) of every action, runtime and package, and verify it before writing it down; never pin from memory. For a GitHub action, read its tags with `git ls-remote --tags --refs https://github.com/actions/NAME` and use the newest major tag. For Python, use the newest release line listed as stable at https://endoflife.date/api/python.json. Last verified 2026-12-11: checkout 7, setup-python 7, configure-pages 6, upload-pages-artifact 5, deploy-pages 5, Python 3.15.
