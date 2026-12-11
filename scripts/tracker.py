@@ -203,8 +203,8 @@ def check(data, catalog, date=None):
         data["catalog_cursor_next"] = newest  # apply moves the marker, so a repeated check finds these again
     else:
         data["catalog_cursor"] = newest
-    if data != before:
-        data["updated"] = date  # 3. the page's date follows changes found by the check
+    if (data["models"], data.get("changelog")) != (before["models"], before.get("changelog")):
+        data["updated"] = date  # the page's date follows real changes, not the catalog marker moving
     data["checked"] = date
     return pending
 
@@ -223,7 +223,8 @@ def fingerprint(html, final_url, names):
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
     title = re.sub(rf"\b({MONTHS})\b|\d+", "", title.group(1).lower() if title else "")  # ignore dates in titles
     plain = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I))
-    prices = sorted({re.sub(r"[\s,]", "", x) for x in re.findall(r"\$\s?\d[\d,]*(?:\.\d+)?", plain)})[:400]
+    prices = {re.sub(r"[\s,]", "", x) for x in re.findall(r"\$\s?\d[\d,]*(?:\.\d+)?", plain)}
+    prices = sorted(x for x in prices if len(x.partition(".")[2]) <= 3)[:400]  # skip machine-rate noise like $0.131077
     host = urllib.parse.urlparse(final_url).netloc
     return {"host": host[4:] if host.startswith("www.") else host, "title": re.sub(r"\W+", " ", title).strip(),
             "prices": prices, "named": any(n.lower() in (title + " " + plain).lower() for n in names)}
@@ -380,7 +381,8 @@ def finish(name, email):
     if tests.returncode:
         sys.exit("RESULT tests failed; nothing committed\n" + tests.stderr[-1500:])
     require_valid(load())
-    data_changed = run("git", "diff", "--quiet", "-I", '"checked":', "--", "models.json", cwd=SITE).returncode != 0
+    ignore = [flag for name in ("checked", "catalog_cursor", "catalog_cursor_next") for flag in ("-I", f'"{name}":')]
+    data_changed = run("git", "diff", "--quiet", *ignore, "--", "models.json", cwd=SITE).returncode != 0
     if not data_changed:
         run("git", "checkout", "--", "models.json", cwd=SITE)  # drop the date-only change
     state_changed = bool(run("git", "status", "--porcelain", "--", "fingerprints.json", cwd=SITE).stdout.strip())

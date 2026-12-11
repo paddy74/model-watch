@@ -58,6 +58,9 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["models"][0]["price_in"], 3.0)
         self.assertEqual([p["openrouter_id"] for p in pending], ["acme/two"])
         self.assertEqual(data["updated"], "2026-02-01")
+        quiet = copy.deepcopy(BASE)
+        tracker.check(quiet, [entry("acme/one", 50, prompt="0.000001"), entry("other/thing", 999)], date="2026-02-01")
+        self.assertEqual(quiet["updated"], "2026-01-01")  # only the catalog marker moved
         # Repeating the check before apply must find the same pending models, not lose them.
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), pending)
         self.assertEqual(data["catalog_cursor"], 100)
@@ -102,6 +105,8 @@ class TrackerTests(unittest.TestCase):
     def test_helpers_get_page_text_not_addresses(self):
         html = "<title>Wrench</title><script>var x = '$99'</script><p>About us</p><table><tr><td>Pro</td><td>$12 a month</td></tr><tr><td>Max</td><td>$40 a month</td></tr></table>"
         self.assertEqual(tracker.extract(html, focus=["$40"]), "Max | $40 a month\nPro | $12 a month")
+        noisy = tracker.fingerprint("<p>$12 a month, machines at $0.131077 an hour, tokens at $0.008</p>", "https://w.example/", ["x"])
+        self.assertEqual(noisy["prices"], ["$0.008", "$12"])
         data = {"providers": [{"id": "acme", "name": "Acme", "watch": ["https://acme.example/models"]}]}
         rows = tracker.add_context([{"provider": "acme", "name": "Acme: Two"}], data,
                                    fetch=lambda url: (url, "<p>Two is our fastest model.</p><p>One is older.</p>"))
