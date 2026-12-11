@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - name: Sync the catalog and check the watched pages
         run: python3 scripts/tracker.py weekly
       - name: Test, commit and push the site branch if anything changed
