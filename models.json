@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-09",
- "checked": "2026-12-09",
+ "updated": "2026-12-11",
+ "checked": "2026-12-11",
  "catalog_cursor": 1796749366,
  "providers": [
   {
@@ -1572,5 +1572,6 @@
     "https://openrouter.ai/pricing"
    ]
   }
- ]
+ ],
+ "catalog_cursor_next": 1796996550
 }
