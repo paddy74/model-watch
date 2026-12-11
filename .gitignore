@@ -2,5 +2,5 @@ site/
 pending.json
 review.json
 review-state.json
-patch*.json
+*patch*.json
 __pycache__/
