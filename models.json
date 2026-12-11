@@ -299,8 +299,8 @@
    "openrouter_id": "openai/gpt-6.2-astra",
    "status": "current",
    "released": "2026-11-17",
-   "tier": "flagship",
-   "best_for": "The hardest end-to-end projects: building software, computer use, long document work.",
+   "tier": "balanced",
+   "best_for": "Existing work built on the previous flagship; GPT-6.3 Astra replaces it at the same price.",
    "notes": "Frontier tier, 20 percent cheaper per token than GPT-6 Astra from September. Release date comes from third-party coverage.",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
@@ -1088,13 +1088,13 @@
    "tier": "flagship",
    "best_for": "Complex reasoning, agentic coding, frontend and professional work",
    "notes": "Built for the hardest work. Developer docs recommend it for complex reasoning and coding; a balanced sibling suits cost-intelligence trade-offs and a lighter sibling suits high-volume, cost-sensitive work. Reasoning effort is adjustable from low to max.",
-   "access": "Available in ChatGPT to Plus subscribers and with expanded access on Pro, not on Free or Go, and the developer models page lists it for API use.",
+   "access": "ChatGPT on Plus, with expanded access on Pro; not on Free or Go. Also on the developer platform.",
    "sources": [
     "https://chatgpt.com/pricing",
     "https://developers.openai.com/api/docs/models"
    ],
    "provider": "openai",
-   "name": "OpenAI: GPT-6.3 Astra",
+   "name": "GPT-6.3 Astra",
    "released": "2026-12-11",
    "open_weights": false,
    "modalities": [
@@ -1103,17 +1103,17 @@
     "text",
     "audio"
    ],
-   "reasoning": "Max, extra high, high, medium, low",
+   "reasoning": "Low, medium, high, extra high, max",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
    "price_in": 8.0,
    "price_out": 40.0,
    "price_cached_in": 0.4,
-   "context": "From https://chatgpt.com/pricing:\nGPT-6.3 Astra\nPlan: Free, Feature: GPT-6.3 Astra, No\nPlan: Go, Feature: GPT-6.3 Astra, No\nPlan: Plus, Feature: GPT-6.3 Astra, Yes\nExpanded Plan: Pro, Feature: GPT-6.3 Astra, Expanded\n\nFrom https://developers.openai.com/api/docs/models:\nIf you're not sure where to start, use GPT-6.3 Astra , our flagship model for complex reasoning and coding. Choose GPT-6.2 Sol to balance intelligence and cost, or GPT-6 Luna for cost-sensitive, high-volume workloads.\nGPT-6.3 Astra",
    "id": "openai-gpt-6-3-astra",
    "status": "current",
    "first_seen": "2026-12-11",
-   "updated": "2026-12-11"
+   "updated": "2026-12-11",
+   "api_id": "gpt-6.3-astra"
   }
  ],
  "changelog": [
@@ -1122,7 +1122,7 @@
    "kind": "added",
    "model": "openai-gpt-6-3-astra",
    "provider": "openai",
-   "text": "OpenAI: GPT-6.3 Astra added"
+   "text": "GPT-6.3 Astra released"
   },
   {
    "date": "2026-12-08",
