@@ -100,7 +100,8 @@ def apply_patch(data, patch, date=None, pending=None):
         draft = drafts.get(new.get("openrouter_id"))
         if draft and "id" not in new:  # a new card: the patch supplies the text, the catalog the rest
             slug = re.sub(r"[^a-z0-9]+", "-", draft["openrouter_id"].split("/", 1)[1].lower()).strip("-")
-            new.update({k: v for k, v in draft.items() if k != "description" and k not in new})
+            new.update({k: v for k, v in draft.items() if k not in ("description", "context") and k not in new})
+            new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Maker: Model"
             new.setdefault("id", f"{draft['provider']}-{slug}")
             new.setdefault("status", "current")
         old = models.get(new["id"])
@@ -190,7 +191,9 @@ def check(data, catalog, date=None):
         outputs = (c.get("architecture") or {}).get("output_modalities") or ["text"]
         if (prefix in prefixes and ":" not in name and c["id"] not in tracked
                 and c.get("created", 0) > cursor and outputs == ["text"]):
-            efforts = (c.get("reasoning") or {}).get("supported_efforts") or []
+            order = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+            efforts = sorted((c.get("reasoning") or {}).get("supported_efforts") or [],
+                             key=lambda e: order.index(e) if e in order else len(order))
             pending.append({"openrouter_id": c["id"], "provider": prefixes[prefix], "name": c["name"],
                             "released": datetime.date.fromtimestamp(c["created"]).isoformat(),
                             "description": (c.get("description") or "")[:300],

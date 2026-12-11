@@ -71,14 +71,15 @@ class TrackerTests(unittest.TestCase):
 
     def test_new_card_is_filled_from_the_catalog_row(self):
         data = copy.deepcopy(BASE)
-        pending = [{"openrouter_id": "acme/two.5", "provider": "acme", "name": "Acme Two", "released": "2026-02-01",
-                    "description": "x", "price_in": 1.5, "price_out": 3.0, "context_tokens": 2000, "modalities": ["text"]}]
+        pending = [{"openrouter_id": "acme/two.5", "provider": "acme", "name": "Acme: Two", "released": "2026-02-01",
+                    "description": "x", "context": "y", "price_in": 1.5, "price_out": 3.0, "context_tokens": 2000, "modalities": ["text"]}]
         patch = {"models": [{"openrouter_id": "acme/two.5", "tier": "fast", "best_for": "speed",
                              "sources": ["https://example.com"]}]}
         tracker.apply_patch(data, patch, date="2026-02-02", pending=pending)
         card = data["models"][1]
-        self.assertEqual((card["id"], card["name"], card["price_in"], card["status"]), ("acme-two-5", "Acme Two", 1.5, "current"))
+        self.assertEqual((card["id"], card["name"], card["price_in"], card["status"]), ("acme-two-5", "Two", 1.5, "current"))
         self.assertNotIn("description", card)
+        self.assertNotIn("context", card)
         self.assertEqual(tracker.validate(data), [])
 
     def test_check_marks_retirement(self):
