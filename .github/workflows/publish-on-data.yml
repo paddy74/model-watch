@@ -1,0 +1,19 @@
+# Lives on the site branch. When the data file changes here (for example after the Claude scheduled
+# task pushes), ask the Pages workflow on main to republish.
+name: Republish when data changes
+
+on:
+  push:
+    branches: [site]
+    paths: [models.json]
+
+permissions:
+  actions: write
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
