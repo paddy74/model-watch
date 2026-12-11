@@ -17,6 +17,7 @@ checked out in the site/ folder (or wherever MODEL_WATCH_SITE points).
 """
 import copy
 import datetime
+import html as html_lib
 import json
 import os
 import pathlib
@@ -228,6 +229,54 @@ def fingerprint(html, final_url, names):
             "prices": prices, "named": any(n.lower() in (title + " " + plain).lower() for n in names)}
 
 
+def page_lines(html):
+    """The visible text of a page, one line per block or table row."""
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"</t[dh]>", " | ", text, flags=re.I)
+    text = re.sub(r"<br\s*/?>|</(p|div|li|tr|h\d|section|dt|dd|summary)>", "\n", text, flags=re.I)
+    text = html_lib.unescape(re.sub(r"<[^>]+>", " ", text))
+    return [line for line in (re.sub(r"\s+", " ", raw).strip(" |") for raw in text.split("\n")) if len(line) > 2]
+
+
+WORTH_READING = re.compile(r"\$\s?\d|per month|a month|/mo\b|\d\s+credits|free (tier|plan)|deprecat|retir|renamed|formerly|acquir", re.I)
+
+
+def extract(html, focus=(), cap=4000):
+    """The lines a reviewer needs: prices, plans and rename notices. Lines holding a focus string come first."""
+    lines = list(dict.fromkeys(line[:300] for line in page_lines(html) if WORTH_READING.search(line)))
+    lines.sort(key=lambda line: not any(f in line.replace(",", "").replace(" ", "") for f in focus))  # stable
+    out, used = [], 0
+    for line in lines:
+        if used + len(line) > cap:
+            break
+        out.append(line)
+        used += len(line) + 1
+    return "\n".join(out)
+
+
+def mentions(html, name, cap=1500):
+    """Lines of a page that mention a model by name, for writing its card."""
+    wanted = name.split(": ")[-1].lower()
+    lines = list(dict.fromkeys(line[:300] for line in page_lines(html) if wanted in line.lower()))
+    return "\n".join(lines)[:cap]
+
+
+def add_context(pending, data, fetch=None):
+    """Attach to each pending model what its maker's own pages say about it."""
+    fetch = fetch or fetch_page
+    providers = {p["id"]: p for p in data["providers"]}
+    pages = {}
+    for row in pending:
+        found = []
+        for url in providers[row["provider"]].get("watch", []):
+            if url not in pages:
+                pages[url] = fetch(url)
+            if isinstance(pages[url], tuple) and mentions(pages[url][1], row["name"]):
+                found.append(f"From {url}:\n" + mentions(pages[url][1], row["name"]))
+        row["context"] = "\n\n".join(found)[:3000]
+    return pending
+
+
 def page_changes(old, new):
     """Reasons to think a page now says something different. Cosmetic edits give none."""
     reasons = []
@@ -267,10 +316,10 @@ def review_targets(data):
 
 
 def review(data, state, fetch=fetch_page, date=None):
-    """Return (entries that need a model, fingerprints as they are now). An entry is due when a watched
-    page changed or vanished, or when it has not been reviewed for STALE_DAYS. First sight sets a baseline."""
+    """Return (entries that need a model, fingerprints as they are now, raw pages). An entry is due when a
+    watched page changed or vanished, or when it has not been reviewed for STALE_DAYS. First sight sets a baseline."""
     date = date or today()
-    due, now = [], {}
+    due, now, raw = [], {}, {}
     for target in review_targets(data):
         saved = state.get(target["id"])
         pages, reasons = dict((saved or {}).get("pages", {})), []
@@ -284,6 +333,7 @@ def review(data, state, fetch=fetch_page, date=None):
                 pages[url] = "gone"
                 continue
             pages[url] = fingerprint(got[1], got[0], target["names"])
+            raw[url] = got[1]
             if isinstance(old, dict):
                 reasons += [f"{reason} ({url})" for reason in page_changes(old, pages[url])]
         last = (saved or {}).get("reviewed", date)
@@ -292,18 +342,22 @@ def review(data, state, fetch=fetch_page, date=None):
         now[target["id"]] = {"reviewed": last, "pages": pages}
         if reasons:
             due.append({"id": target["id"], "group": target["group"], "reasons": reasons, "urls": target["urls"]})
-    return due, now
+    return due, now, raw
 
 
 def run_review(data):
     """Fingerprints of quiet entries are saved at once; those of due entries wait for "reviewed"."""
     state = load(FINGERPRINTS) if FINGERPRINTS.exists() else {}
-    due, now = review(data, state)
+    due, now, raw = review(data, state)
     waiting = {d["id"] for d in due}
     state.update({k: v for k, v in now.items() if k not in waiting})
     save(state, FINGERPRINTS)
     entries = {e["id"]: e for e in data["providers"] + data.get("tools", [])}
-    save([{**d, "current": {k: v for k, v in entries[d["id"]].items() if k != "catalog_prefixes"}} for d in due], REVIEW)
+    for d in due:  # hand the helper the text itself, with the changed prices first, so it needs no web access
+        focus = re.findall(r"\$[\d.]+", " ".join(d["reasons"]))
+        d["pages_text"] = {url: extract(raw[url], focus) for url in d["urls"] if url in raw}
+        d["current"] = {k: v for k, v in entries[d["id"]].items() if k not in ("catalog_prefixes", "watch", "watch_name")}
+    save(due, REVIEW)
     save({k: now[k] for k in waiting}, REVIEW_NEXT)
     return due
 
@@ -337,9 +391,20 @@ def finish(name, email):
     run("git", "add", "models.json", *(["fingerprints.json"] if FINGERPRINTS.exists() else []), cwd=SITE)
     message = f"Update model data {today()}" if data_changed else f"Update review fingerprints {today()}"
     commit = run("git", "commit", "-m", message, cwd=SITE)
-    push = run("git", "push", "origin", "HEAD:site", cwd=SITE)
-    if commit.returncode or push.returncode:
-        sys.exit("RESULT commit or push failed; publish nothing\n" + (commit.stderr + push.stderr)[-1200:])
+    if commit.returncode:
+        sys.exit("RESULT commit failed; publish nothing\n" + commit.stderr[-800:])
+    for attempt in (1, 2):  # another writer may have pushed since this run cloned: replay our commit on top
+        pull = run("git", "pull", "--rebase", "origin", "site", cwd=SITE)
+        if pull.returncode:
+            run("git", "rebase", "--abort", cwd=SITE)
+            sys.exit("RESULT another update changed the same lines; nothing pushed, publish nothing. "
+                     "The next run starts from the newer data.\n" + (pull.stdout + pull.stderr)[-600:])
+        push = run("git", "push", "origin", "HEAD:site", cwd=SITE)
+        if not push.returncode:
+            break
+    else:
+        sys.exit("RESULT push failed; publish nothing\n" + push.stderr[-800:])
+    require_valid(load())  # the merged file is what gets published
     head = run("git", "rev-parse", "--short", "HEAD", cwd=SITE).stdout.strip()
     return f"RESULT pushed {head} to site; " + ("now publish site/models.json to the artifact as models.json"
                                                  if data_changed else "data unchanged, publish nothing")
@@ -366,7 +431,7 @@ def main(argv):
         catalog = json.loads(pathlib.Path(argv[2]).read_text())["data"] if len(argv) > 2 else fetch_catalog()
         pending = check(data, catalog)
         save(data)
-        save(pending, PENDING)
+        save(add_context(pending, data) if pending else pending, PENDING)
         if command == "check":
             print(f"PENDING {len(pending)}")
         else:

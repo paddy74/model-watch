@@ -89,7 +89,7 @@ class TrackerTests(unittest.TestCase):
     def test_review_flags_only_real_changes(self):
         data = {"providers": [], "tools": [{"id": "wrench", "name": "Wrench (formerly Spanner)", "sources": ["https://w.example/pricing"]}]}
         page = lambda price, title="Wrench pricing, December 2026": lambda url: (url, f"<title>{title}</title><p>Wrench Pro is {price} a month</p>")
-        due, state = tracker.review(data, {}, page("$10"), date="2026-01-01")
+        due, state, raw = tracker.review(data, {}, page("$10"), date="2026-01-01")
         self.assertEqual(due, [])  # first sight only sets the baseline
         self.assertEqual(tracker.review(data, state, page("$10", "Wrench pricing, January 2027"), date="2026-01-08")[0], [])  # date in title
         self.assertEqual(tracker.review(data, state, lambda url: None, date="2026-01-08")[0], [])  # unreadable is not a change
@@ -98,6 +98,14 @@ class TrackerTests(unittest.TestCase):
         moved = lambda url: ("https://spanner.example/pricing", "<title>Spanner pricing</title><p>Spanner Pro is $10 a month</p>")
         self.assertEqual(len(tracker.review(data, state, moved, date="2026-01-08")[0][0]["reasons"]), 3)  # address, name, title
         self.assertIn("not reviewed since", tracker.review(data, state, page("$10"), date="2026-06-01")[0][0]["reasons"][0])
+
+    def test_helpers_get_page_text_not_addresses(self):
+        html = "<title>Wrench</title><script>var x = '$99'</script><p>About us</p><table><tr><td>Pro</td><td>$12 a month</td></tr><tr><td>Max</td><td>$40 a month</td></tr></table>"
+        self.assertEqual(tracker.extract(html, focus=["$40"]), "Max | $40 a month\nPro | $12 a month")
+        data = {"providers": [{"id": "acme", "name": "Acme", "watch": ["https://acme.example/models"]}]}
+        rows = tracker.add_context([{"provider": "acme", "name": "Acme: Two"}], data,
+                                   fetch=lambda url: (url, "<p>Two is our fastest model.</p><p>One is older.</p>"))
+        self.assertEqual(rows[0]["context"], "From https://acme.example/models:\nTwo is our fastest model.")
 
 
 if __name__ == "__main__":

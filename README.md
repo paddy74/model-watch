@@ -25,7 +25,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 |---|---|---|
 | `template.html` | main | The page: Feed, Models, Compare and Providers tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
 | `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `finish`, `validate`, `preview` |
-| `tests/test_tracker.py` | main | Nine tests on sample data; one more validates the real data when `site/` is present |
+| `tests/test_tracker.py` | main | Ten tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -54,8 +54,12 @@ python3 -m unittest discover tests
 
 ## Publishing
 
-- **Page:** after changing `template.html`, publish it to the Model Watch artifact as `index.html`, leaving `models.json` alone. This is a manual step in the session that made the change; GitHub cannot publish to a Claude artifact.
-- **Data:** the scheduled task publishes `site/models.json` to the artifact as `models.json`, leaving `index.html` alone.
+There are two places the site is published, and each takes the page and the data separately.
+
+| Destination | Page | Data |
+|---|---|---|
+| Claude artifact "Model Watch" (private) | Published by hand as `index.html` in the session that changed `template.html`; GitHub cannot publish to a Claude artifact | The scheduled task publishes `site/models.json` as `models.json` |
+| GitHub Pages (public) | `pages.yml` runs when `template.html` changes on `main` | `pages.yml` runs when `models.json` changes on `site` |
 
 ## How an update works
 
@@ -63,14 +67,14 @@ Everything that can be decided by a script is. A model is called only for the tw
 
 1. **`weekly` (script).** Runs `check` and `review` and prints one line, for example `{"pending_models": 0, "entries_to_review": 1, "review_ids": ["zed"]}`.
    - `check` downloads the public OpenRouter catalog, updates prices and context sizes, writes a feed line when a price moves, marks a model as retiring when the catalog gives it an expiration date, and lists newly appeared models in `pending.json`.
-   - `review` re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json`, with the reasons, only if one of those changed, a page vanished, or it has not been reviewed for 90 days. A page that cannot be read right now is not treated as a change.
+   - `review` re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
 2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row.
 3. **`reviewed` (script)** records which flagged entries were dealt with, so anything skipped is flagged again next week.
 4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. Its last line says whether the data file needs publishing.
 
 ### What a model is still needed for
 
-- **A new model's card text.** The patch holds only what a script cannot know:
+- **A new model's card text.** `pending.json` gives the helper the catalog description and what the maker's own pages say about the model. The patch holds only what a script cannot know:
 
   ```json
   {"models": [{"openrouter_id": "openai/...", "tier": "balanced", "best_for": "...", "notes": "...",
@@ -122,12 +126,16 @@ The task's full prompt lives in the task itself; edit it there, not here.
 
 ## GitHub automation
 
-| File | State | What it does |
-|---|---|---|
-| `.github/workflows/tests.yml` | On | Runs the tests on every push and pull request to `main`. When the `site` branch exists it also validates the real data |
-| `.github/disabled/update-data.yml` | Off | Scripted data update and push to `site`, with no model step. GitHub ignores it in this folder. Move it into `.github/workflows/` to switch it on |
+| File | Branch | Trigger | What it does |
+|---|---|---|---|
+| `.github/workflows/tests.yml` | main | Every push and pull request to `main` | Runs the tests and validates the real data |
+| `.github/workflows/pages.yml` | main | A change to `template.html`, a request from the two workflows below, or by hand | Publishes the page and the data to GitHub Pages |
+| `.github/workflows/update-data.yml` | main | By hand (a daily schedule is written but commented out) | The scripted part of a data update, with no model: `weekly`, then `finish`, then a request to republish |
+| `.github/workflows/publish-on-data.yml` | site | A push to `site` that changes `models.json` | Asks `pages.yml` to republish, so a push by the Claude task reaches GitHub Pages |
 
-The Claude scheduled task above is what updates and publishes the data.
+GitHub Pages must be switched on once: repository Settings, Pages, Source "GitHub Actions". On a private repository that needs a paid GitHub plan, and the published site is public either way.
+
+The Claude scheduled task and `update-data.yml` can both run. Neither can lose the other's work: `finish` replays its commit on top of whatever was pushed meanwhile, and gives up without pushing only if both changed the same lines.
 
 ## Open decisions
 
