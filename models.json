@@ -1,7 +1,7 @@
 {
  "updated": "2026-12-11",
  "checked": "2026-12-11",
- "catalog_cursor": 1796749366,
+ "catalog_cursor": 1796996550,
  "providers": [
   {
    "id": "openai",
@@ -12,7 +12,7 @@
    ],
    "summary": "The GPT-6 family in four tiers (Astra, Sol, Terra, Luna) plus open-weight gpt-oss models, sold through ChatGPT, Codex and the developer platform.",
    "strengths": "Widest spread of tiers, from a 10 cent model to a frontier model, all with about 1 million tokens of context on the developer platform, plus strong coding and computer-use tooling.",
-   "watch_outs": "Versions 6, 6.1 and 6.2 coexist and older GPT-5 names linger. Context size and default effort are smaller in ChatGPT and Codex than on the developer platform.",
+   "watch_outs": "Versions 6, 6.1, 6.2 and 6.3 (Astra) all appear on the pricing page at once, and older GPT-5 names linger. Context size and default effort are smaller in ChatGPT and Codex than on the developer platform.",
    "harnesses": [
     {
      "name": "ChatGPT app",
@@ -1082,9 +1082,48 @@
    ],
    "first_seen": "2026-03-16",
    "updated": "2026-12-08"
+  },
+  {
+   "openrouter_id": "openai/gpt-6.3-astra",
+   "tier": "flagship",
+   "best_for": "Complex reasoning, agentic coding, frontend and professional work",
+   "notes": "Built for the hardest work. Developer docs recommend it for complex reasoning and coding; a balanced sibling suits cost-intelligence trade-offs and a lighter sibling suits high-volume, cost-sensitive work. Reasoning effort is adjustable from low to max.",
+   "access": "Available in ChatGPT to Plus subscribers and with expanded access on Pro, not on Free or Go, and the developer models page lists it for API use.",
+   "sources": [
+    "https://chatgpt.com/pricing",
+    "https://developers.openai.com/api/docs/models"
+   ],
+   "provider": "openai",
+   "name": "OpenAI: GPT-6.3 Astra",
+   "released": "2026-12-11",
+   "open_weights": false,
+   "modalities": [
+    "file",
+    "image",
+    "text",
+    "audio"
+   ],
+   "reasoning": "Max, extra high, high, medium, low",
+   "context_tokens": 1050000,
+   "max_output_tokens": 128000,
+   "price_in": 8.0,
+   "price_out": 40.0,
+   "price_cached_in": 0.4,
+   "context": "From https://chatgpt.com/pricing:\nGPT-6.3 Astra\nPlan: Free, Feature: GPT-6.3 Astra, No\nPlan: Go, Feature: GPT-6.3 Astra, No\nPlan: Plus, Feature: GPT-6.3 Astra, Yes\nExpanded Plan: Pro, Feature: GPT-6.3 Astra, Expanded\n\nFrom https://developers.openai.com/api/docs/models:\nIf you're not sure where to start, use GPT-6.3 Astra , our flagship model for complex reasoning and coding. Choose GPT-6.2 Sol to balance intelligence and cost, or GPT-6 Luna for cost-sensitive, high-volume workloads.\nGPT-6.3 Astra",
+   "id": "openai-gpt-6-3-astra",
+   "status": "current",
+   "first_seen": "2026-12-11",
+   "updated": "2026-12-11"
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-11",
+   "kind": "added",
+   "model": "openai-gpt-6-3-astra",
+   "provider": "openai",
+   "text": "OpenAI: GPT-6.3 Astra added"
+  },
   {
    "date": "2026-12-08",
    "kind": "note",
@@ -1572,6 +1611,5 @@
     "https://openrouter.ai/pricing"
    ]
   }
- ],
- "catalog_cursor_next": 1796996550
+ ]
 }
