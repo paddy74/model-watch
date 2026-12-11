@@ -1,0 +1,50 @@
+# Publishes the page and the data to GitHub Pages as one small static site.
+# Needs Pages switched on once: repository Settings, Pages, Source "GitHub Actions".
+# Runs when the page changes on main, when the data workflow or the site branch asks for it, or by hand.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [template.html]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/checkout@v7
+        with:
+          ref: site
+          path: site
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Refuse to publish bad data
+        run: python3 scripts/tracker.py validate
+      - name: Assemble the site (the page loads models.json from beside it)
+        run: |
+          mkdir _site
+          cp template.html _site/index.html
+          cp site/models.json _site/models.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

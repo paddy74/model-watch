@@ -1,0 +1,46 @@
+# The scripted part of a data update, with no model involved: catalog sync, retirement marking and the
+# page review gate. New models and flagged entries are left for the Claude scheduled task, which
+# finds them again on its next run. Safe to run alongside that task: finish replays its commit on
+# top of anyone else's push.
+#
+# Runs by hand only. To run it on a schedule as well, remove the "#" from the two schedule lines.
+name: Update data
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "17 11 * * *"   # daily at 11:17 Coordinated Universal Time
+
+permissions:
+  contents: write   # pushes the data to the site branch; main is never touched
+  actions: write    # asks the Pages workflow to republish
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: site
+          path: site
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Sync the catalog and check the watched pages
+        run: python3 scripts/tracker.py weekly
+      - name: Test, commit and push the site branch if anything changed
+        id: finish
+        run: |
+          python3 scripts/tracker.py finish "github-actions[bot]" "41898282+github-actions[bot]@users.noreply.github.com" | tee result.txt
+          grep -q "now publish" result.txt && echo "publish=yes" >> "$GITHUB_OUTPUT" || true
+      - name: Republish the GitHub Pages site with the new data
+        if: steps.finish.outputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
