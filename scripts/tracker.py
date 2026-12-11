@@ -100,7 +100,8 @@ def apply_patch(data, patch, date=None, pending=None):
         draft = drafts.get(new.get("openrouter_id"))
         if draft and "id" not in new:  # a new card: the patch supplies the text, the catalog the rest
             slug = re.sub(r"[^a-z0-9]+", "-", draft["openrouter_id"].split("/", 1)[1].lower()).strip("-")
-            new.update({k: v for k, v in draft.items() if k != "description" and k not in new})
+            new.update({k: v for k, v in draft.items() if k not in ("description", "context") and k not in new})
+            new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Maker: Model"
             new.setdefault("id", f"{draft['provider']}-{slug}")
             new.setdefault("status", "current")
         old = models.get(new["id"])
@@ -190,7 +191,9 @@ def check(data, catalog, date=None):
         outputs = (c.get("architecture") or {}).get("output_modalities") or ["text"]
         if (prefix in prefixes and ":" not in name and c["id"] not in tracked
                 and c.get("created", 0) > cursor and outputs == ["text"]):
-            efforts = (c.get("reasoning") or {}).get("supported_efforts") or []
+            order = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+            efforts = sorted((c.get("reasoning") or {}).get("supported_efforts") or [],
+                             key=lambda e: order.index(e) if e in order else len(order))
             pending.append({"openrouter_id": c["id"], "provider": prefixes[prefix], "name": c["name"],
                             "released": datetime.date.fromtimestamp(c["created"]).isoformat(),
                             "description": (c.get("description") or "")[:300],
@@ -203,8 +206,8 @@ def check(data, catalog, date=None):
         data["catalog_cursor_next"] = newest  # apply moves the marker, so a repeated check finds these again
     else:
         data["catalog_cursor"] = newest
-    if data != before:
-        data["updated"] = date  # 3. the page's date follows changes found by the check
+    if (data["models"], data.get("changelog")) != (before["models"], before.get("changelog")):
+        data["updated"] = date  # the page's date follows real changes, not the catalog marker moving
     data["checked"] = date
     return pending
 
@@ -223,7 +226,8 @@ def fingerprint(html, final_url, names):
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
     title = re.sub(rf"\b({MONTHS})\b|\d+", "", title.group(1).lower() if title else "")  # ignore dates in titles
     plain = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I))
-    prices = sorted({re.sub(r"[\s,]", "", x) for x in re.findall(r"\$\s?\d[\d,]*(?:\.\d+)?", plain)})[:400]
+    prices = {re.sub(r"[\s,]", "", x) for x in re.findall(r"\$\s?\d[\d,]*(?:\.\d+)?", plain)}
+    prices = sorted(x for x in prices if len(x.partition(".")[2]) <= 3)[:400]  # skip machine-rate noise like $0.131077
     host = urllib.parse.urlparse(final_url).netloc
     return {"host": host[4:] if host.startswith("www.") else host, "title": re.sub(r"\W+", " ", title).strip(),
             "prices": prices, "named": any(n.lower() in (title + " " + plain).lower() for n in names)}
@@ -380,7 +384,8 @@ def finish(name, email):
     if tests.returncode:
         sys.exit("RESULT tests failed; nothing committed\n" + tests.stderr[-1500:])
     require_valid(load())
-    data_changed = run("git", "diff", "--quiet", "-I", '"checked":', "--", "models.json", cwd=SITE).returncode != 0
+    ignore = [flag for name in ("checked", "catalog_cursor", "catalog_cursor_next") for flag in ("-I", f'"{name}":')]
+    data_changed = run("git", "diff", "--quiet", *ignore, "--", "models.json", cwd=SITE).returncode != 0
     if not data_changed:
         run("git", "checkout", "--", "models.json", cwd=SITE)  # drop the date-only change
     state_changed = bool(run("git", "status", "--porcelain", "--", "fingerprints.json", cwd=SITE).stdout.strip())

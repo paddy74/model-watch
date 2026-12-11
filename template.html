@@ -275,8 +275,9 @@ function renderFeed() {
   $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since you last looked` : "Nothing new since you last looked";
   $("newCount").hidden = !fresh; $("newCount").textContent = fresh;
   renderFeedList(true);
-  const tops = DATA.providers.map(p => DATA.models.find(m => m.provider === p.id && m.tier === "flagship" && m.status === "current")
-    || DATA.models.find(m => m.provider === p.id && m.status === "current")).filter(Boolean);
+  const newest = list => list.sort((a, b) => (b.released || "").localeCompare(a.released || ""))[0];
+  const tops = DATA.providers.map(p => newest(DATA.models.filter(m => m.provider === p.id && m.tier === "flagship" && m.status === "current"))
+    || newest(DATA.models.filter(m => m.provider === p.id && m.status === "current"))).filter(Boolean);
   $("flagships").innerHTML = tops.map(card).join("");
 }
 // Load the next page whenever the end of the list is near (or already above) the bottom of the screen.

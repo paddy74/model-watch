@@ -58,6 +58,9 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["models"][0]["price_in"], 3.0)
         self.assertEqual([p["openrouter_id"] for p in pending], ["acme/two"])
         self.assertEqual(data["updated"], "2026-02-01")
+        quiet = copy.deepcopy(BASE)
+        tracker.check(quiet, [entry("acme/one", 50, prompt="0.000001"), entry("other/thing", 999)], date="2026-02-01")
+        self.assertEqual(quiet["updated"], "2026-01-01")  # only the catalog marker moved
         # Repeating the check before apply must find the same pending models, not lose them.
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), pending)
         self.assertEqual(data["catalog_cursor"], 100)
@@ -68,14 +71,15 @@ class TrackerTests(unittest.TestCase):
 
     def test_new_card_is_filled_from_the_catalog_row(self):
         data = copy.deepcopy(BASE)
-        pending = [{"openrouter_id": "acme/two.5", "provider": "acme", "name": "Acme Two", "released": "2026-02-01",
-                    "description": "x", "price_in": 1.5, "price_out": 3.0, "context_tokens": 2000, "modalities": ["text"]}]
+        pending = [{"openrouter_id": "acme/two.5", "provider": "acme", "name": "Acme: Two", "released": "2026-02-01",
+                    "description": "x", "context": "y", "price_in": 1.5, "price_out": 3.0, "context_tokens": 2000, "modalities": ["text"]}]
         patch = {"models": [{"openrouter_id": "acme/two.5", "tier": "fast", "best_for": "speed",
                              "sources": ["https://example.com"]}]}
         tracker.apply_patch(data, patch, date="2026-02-02", pending=pending)
         card = data["models"][1]
-        self.assertEqual((card["id"], card["name"], card["price_in"], card["status"]), ("acme-two-5", "Acme Two", 1.5, "current"))
+        self.assertEqual((card["id"], card["name"], card["price_in"], card["status"]), ("acme-two-5", "Two", 1.5, "current"))
         self.assertNotIn("description", card)
+        self.assertNotIn("context", card)
         self.assertEqual(tracker.validate(data), [])
 
     def test_check_marks_retirement(self):
@@ -102,6 +106,8 @@ class TrackerTests(unittest.TestCase):
     def test_helpers_get_page_text_not_addresses(self):
         html = "<title>Wrench</title><script>var x = '$99'</script><p>About us</p><table><tr><td>Pro</td><td>$12 a month</td></tr><tr><td>Max</td><td>$40 a month</td></tr></table>"
         self.assertEqual(tracker.extract(html, focus=["$40"]), "Max | $40 a month\nPro | $12 a month")
+        noisy = tracker.fingerprint("<p>$12 a month, machines at $0.131077 an hour, tokens at $0.008</p>", "https://w.example/", ["x"])
+        self.assertEqual(noisy["prices"], ["$0.008", "$12"])
         data = {"providers": [{"id": "acme", "name": "Acme", "watch": ["https://acme.example/models"]}]}
         rows = tracker.add_context([{"provider": "acme", "name": "Acme: Two"}], data,
                                    fetch=lambda url: (url, "<p>Two is our fastest model.</p><p>One is older.</p>"))
