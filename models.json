@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-09",
- "checked": "2026-12-09",
- "catalog_cursor": 1796749366,
+ "updated": "2026-12-11",
+ "checked": "2026-12-11",
+ "catalog_cursor": 1796996550,
  "providers": [
   {
    "id": "openai",
@@ -12,7 +12,7 @@
    ],
    "summary": "The GPT-6 family in four tiers (Astra, Sol, Terra, Luna) plus open-weight gpt-oss models, sold through ChatGPT, Codex and the developer platform.",
    "strengths": "Widest spread of tiers, from a 10 cent model to a frontier model, all with about 1 million tokens of context on the developer platform, plus strong coding and computer-use tooling.",
-   "watch_outs": "Versions 6, 6.1 and 6.2 coexist and older GPT-5 names linger. Context size and default effort are smaller in ChatGPT and Codex than on the developer platform.",
+   "watch_outs": "Versions 6, 6.1, 6.2 and 6.3 (Astra) all appear on the pricing page at once, and older GPT-5 names linger. Context size and default effort are smaller in ChatGPT and Codex than on the developer platform.",
    "harnesses": [
     {
      "name": "ChatGPT app",
@@ -299,8 +299,8 @@
    "openrouter_id": "openai/gpt-6.2-astra",
    "status": "current",
    "released": "2026-11-17",
-   "tier": "flagship",
-   "best_for": "The hardest end-to-end projects: building software, computer use, long document work.",
+   "tier": "balanced",
+   "best_for": "Existing work built on the previous flagship; GPT-6.3 Astra replaces it at the same price.",
    "notes": "Frontier tier, 20 percent cheaper per token than GPT-6 Astra from September. Release date comes from third-party coverage.",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
@@ -1082,9 +1082,48 @@
    ],
    "first_seen": "2026-03-16",
    "updated": "2026-12-08"
+  },
+  {
+   "openrouter_id": "openai/gpt-6.3-astra",
+   "tier": "flagship",
+   "best_for": "Complex reasoning, agentic coding, frontend and professional work",
+   "notes": "Built for the hardest work. Developer docs recommend it for complex reasoning and coding; a balanced sibling suits cost-intelligence trade-offs and a lighter sibling suits high-volume, cost-sensitive work. Reasoning effort is adjustable from low to max.",
+   "access": "ChatGPT on Plus, with expanded access on Pro; not on Free or Go. Also on the developer platform.",
+   "sources": [
+    "https://chatgpt.com/pricing",
+    "https://developers.openai.com/api/docs/models"
+   ],
+   "provider": "openai",
+   "name": "GPT-6.3 Astra",
+   "released": "2026-12-11",
+   "open_weights": false,
+   "modalities": [
+    "file",
+    "image",
+    "text",
+    "audio"
+   ],
+   "reasoning": "Low, medium, high, extra high, max",
+   "context_tokens": 1050000,
+   "max_output_tokens": 128000,
+   "price_in": 8.0,
+   "price_out": 40.0,
+   "price_cached_in": 0.4,
+   "id": "openai-gpt-6-3-astra",
+   "status": "current",
+   "first_seen": "2026-12-11",
+   "updated": "2026-12-11",
+   "api_id": "gpt-6.3-astra"
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-11",
+   "kind": "added",
+   "model": "openai-gpt-6-3-astra",
+   "provider": "openai",
+   "text": "GPT-6.3 Astra released"
+  },
   {
    "date": "2026-12-08",
    "kind": "note",
