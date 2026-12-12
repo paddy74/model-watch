@@ -36,7 +36,8 @@ PENDING = ROOT / "pending.json"
 FINGERPRINTS = SITE / "fingerprints.json"   # what each watched page looked like at its last review
 REVIEW = ROOT / "review.json"               # entries that need a model's attention (read by the helper)
 REVIEW_NEXT = ROOT / "review-state.json"    # their new fingerprints, held back until "reviewed" is run
-STALE_DAYS = 90                             # even an unchanged entry is re-read this often
+STALE_DAYS = 90  # even an unchanged entry is re-read this often
+PAGE_LIMIT = 30_000_000  # bytes read from one page; Google's cloud price page is about 16.5 million
 CATALOG_URL = "https://openrouter.ai/api/v1/models"
 
 STATUSES = {"current", "preview", "deprecated", "restricted"}
@@ -301,7 +302,10 @@ def fetch_page(url):
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; model-watch review)"})
         with urllib.request.urlopen(request, timeout=20) as response:
-            return response.geturl(), response.read(6_000_000).decode("utf-8", "replace")
+            raw = response.read(PAGE_LIMIT)
+            if len(raw) == PAGE_LIMIT:  # cut off: drop the broken tail, or a price sliced in half reads as a new price
+                raw = raw[:raw.rfind(b">") + 1]
+            return response.geturl(), raw.decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
         return "gone" if error.code in (404, 410) else None
     except Exception:
