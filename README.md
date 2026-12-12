@@ -54,11 +54,11 @@ python3 -m unittest discover tests
 
 ## Publishing
 
-There are two places the site is published, and each takes the page and the data separately.
+There are two places the site is published. Each is published whole: the current page from `main` together with the current data from `site`. A change to either one triggers a publish of both.
 
 | Destination | Page | Data |
 |---|---|---|
-| Claude artifact "Model Watch" (private) | Published by hand as `index.html` in the session that changed `template.html`; GitHub cannot publish to a Claude artifact | The scheduled task publishes `site/models.json` as `models.json` |
+| Claude artifact "Model Watch" (private) | Published by hand as `index.html` in the session that changed `template.html`; GitHub cannot publish to a Claude artifact | The scheduled task publishes `site/models.json` as `models.json`, together with an unmodified copy of `template.html`, because its publishing tool refuses a publish that has no page |
 | GitHub Pages (public) | `pages.yml` runs when `template.html` changes on `main` | `pages.yml` runs when `models.json` changes on `site` |
 
 ## How an update works
@@ -114,7 +114,7 @@ A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6
 2. Runs `weekly`.
 3. Only if models are pending, has one helper on Claude Haiku 5.5 write the card text, then runs `apply`.
 4. Only if entries are flagged, has Haiku helpers read them in batches of four, runs `apply`, then `reviewed`.
-5. Runs `finish`, and publishes `models.json` to the Model Watch artifact only if `finish` says to. It never touches the page, and never commits to or pushes `main`.
+5. Runs `finish`, and publishes to the Model Watch artifact only if `finish` says to: `models.json`, plus a byte-identical copy of `template.html` from `main` as `index.html`. It never edits the page, and never commits to or pushes `main`. A page change waiting on `main` therefore reaches the artifact with the next data publish.
 
 In a week with nothing new, the model's whole job is to run three commands.
 
