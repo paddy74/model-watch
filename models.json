@@ -1,6 +1,5 @@
 {
- "updated": "2026-12-12",
- "checked": "2026-12-12",
+ "updated": "2026-12-13",
  "catalog_cursor": 1796996550,
  "providers": [
   {
@@ -357,7 +356,8 @@
     "https://learn.chatgpt.com/docs/models"
    ],
    "first_seen": "2026-11-17",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Astra"
   },
   {
    "id": "openai-gpt-6-2-sol",
@@ -388,7 +388,8 @@
     "https://learn.chatgpt.com/docs/models"
    ],
    "first_seen": "2026-11-17",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Sol"
   },
   {
    "id": "openai-gpt-6-1-terra",
@@ -418,7 +419,8 @@
     "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
    ],
    "first_seen": "2026-10-26",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Terra"
   },
   {
    "id": "openai-gpt-6-luna",
@@ -449,7 +451,8 @@
     "https://chatgpt.com/pricing"
    ],
    "first_seen": "2026-09-22",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Luna"
   },
   {
    "id": "openai-gpt-oss-120b",
@@ -477,7 +480,8 @@
     "https://openai.com/index/introducing-gpt-oss/"
    ],
    "first_seen": "2025-08-05",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Open weights"
   },
   {
    "id": "anthropic-fable-5-2",
@@ -508,7 +512,8 @@
     "https://www.anthropic.com/claude-fable-and-mythos-5-2"
    ],
    "first_seen": "2026-11-09",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Fable"
   },
   {
    "id": "anthropic-mythos-5-2",
@@ -539,7 +544,10 @@
     "https://www.anthropic.com/glasswing"
    ],
    "first_seen": "2026-11-09",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Mythos",
+   "twin_of": "anthropic-fable-5-2",
+   "twin_note": "Without the added safeguards"
   },
   {
    "id": "anthropic-opus-5-5",
@@ -570,7 +578,8 @@
     "https://code.claude.com/docs/en/model-config"
    ],
    "first_seen": "2026-09-22",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Opus"
   },
   {
    "id": "anthropic-sonnet-5-5",
@@ -601,7 +610,8 @@
     "https://claude.com/changelog/claude-sonnet-5-5"
    ],
    "first_seen": "2026-09-28",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Sonnet"
   },
   {
    "id": "anthropic-haiku-5-5",
@@ -632,7 +642,8 @@
     "https://platform.claude.com/docs/en/about-claude/pricing"
    ],
    "first_seen": "2026-10-07",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Haiku"
   },
   {
    "id": "google-gemini-4-carbon",
@@ -665,7 +676,10 @@
     "https://aistudio.google.com/docs/deprecations"
    ],
    "first_seen": "2026-11-10",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Carbon",
+   "based_on": "google-gemini-4-argon",
+   "relation": "Based on"
   },
   {
    "id": "google-gemini-4-neon",
@@ -698,7 +712,10 @@
     "https://antigravity.google/docs/models/"
    ],
    "first_seen": "2026-11-18",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Neon",
+   "based_on": "google-gemini-4-carbon",
+   "relation": "Adapted from"
   },
   {
    "id": "google-gemini-4-hydrogen",
@@ -731,7 +748,11 @@
     "https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen"
    ],
    "first_seen": "2026-11-12",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Hydrogen",
+   "based_on": "google-gemini-4-carbon",
+   "relation": "Adapted from",
+   "replaces": "google-gemini-3-8-flash"
   },
   {
    "id": "google-gemini-4-argon",
@@ -763,7 +784,8 @@
     "https://aistudio.google.com/docs/deprecations"
    ],
    "first_seen": "2026-10-13",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Argon"
   },
   {
    "id": "google-gemini-3-8-flash",
@@ -795,7 +817,8 @@
     "https://www.secondtalent.com/resources/every-gemini-ai-model-explained-compared/"
    ],
    "first_seen": "2026-09-02",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Flash"
   },
   {
    "id": "xai-grok-4-7",
@@ -826,7 +849,9 @@
     "https://spacexsi.com/news/grok-4-7"
    ],
    "first_seen": "2026-09-21",
-   "updated": "2026-12-09"
+   "updated": "2026-12-13",
+   "line": "Grok",
+   "replaces": "xai-grok-4-6"
   },
   {
    "id": "xai-grok-4-7-fast",
@@ -854,7 +879,10 @@
     "https://docs.grok.com/developers/release-notes"
    ],
    "first_seen": "2026-09-21",
-   "updated": "2026-12-09"
+   "updated": "2026-12-13",
+   "line": "Grok Fast",
+   "based_on": "xai-grok-4-7",
+   "relation": "Faster version of"
   },
   {
    "id": "xai-grok-4-6",
@@ -884,7 +912,8 @@
     "https://docs.grok.com/developers/models/grok-4.6"
    ],
    "first_seen": "2026-08-12",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Grok"
   },
   {
    "id": "xai-grok-4-20",
@@ -912,7 +941,8 @@
     "https://docs.grok.com/developers/models/grok-4.20"
    ],
    "first_seen": "2026-03-09",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Grok"
   },
   {
    "id": "deepseek-v4-pro",
@@ -940,7 +970,8 @@
     "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813"
    ],
    "first_seen": "2026-08-13",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Pro"
   },
   {
    "id": "deepseek-v4-1-flash",
@@ -969,7 +1000,8 @@
     "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
    ],
    "first_seen": "2026-09-10",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Flash"
   },
   {
    "id": "meta-muse-wonder",
@@ -1001,7 +1033,8 @@
     "https://dev.meta.ai/models/muse-wonder"
    ],
    "first_seen": "2026-10-12",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Wonder"
   },
   {
    "id": "meta-muse-ember",
@@ -1033,7 +1066,8 @@
     "https://dev.meta.ai/models/muse-ember"
    ],
    "first_seen": "2026-11-09",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Ember"
   },
   {
    "id": "meta-muse-spark-open",
@@ -1061,7 +1095,10 @@
     "https://teamvoy.com/blog/llama-5-released/"
    ],
    "first_seen": "2026-10-15",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Spark",
+   "based_on_name": "Muse Spark",
+   "relation": "Open-weight release of"
   },
   {
    "id": "mistral-large-4",
@@ -1091,7 +1128,8 @@
     "https://mistral.ai/news"
    ],
    "first_seen": "2026-10-06",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Large"
   },
   {
    "id": "mistral-small-4",
@@ -1118,7 +1156,8 @@
     "https://docs.mistral.ai/models/mistral-small-4-0-26-03"
    ],
    "first_seen": "2026-03-16",
-   "updated": "2026-12-08"
+   "updated": "2026-12-13",
+   "line": "Small"
   },
   {
    "openrouter_id": "openai/gpt-6.3-astra",
@@ -1149,8 +1188,10 @@
    "id": "openai-gpt-6-3-astra",
    "status": "current",
    "first_seen": "2026-12-11",
-   "updated": "2026-12-11",
-   "api_id": "gpt-6.3-astra"
+   "updated": "2026-12-13",
+   "api_id": "gpt-6.3-astra",
+   "line": "Astra",
+   "replaces": "openai-gpt-6-2-astra"
   },
   {
    "id": "microsoft-mai-code-2",
@@ -1181,7 +1222,10 @@
     "https://tbreak.com/microsoft-mai-code-2-enterprise-coding-models/"
    ],
    "first_seen": "2026-12-12",
-   "updated": "2026-12-12"
+   "updated": "2026-12-13",
+   "line": "Code",
+   "based_on": "microsoft-mai-thinking-1",
+   "relation": "Built on"
   },
   {
    "id": "microsoft-mai-code-2-flash",
@@ -1211,7 +1255,10 @@
     "https://www.eesel.ai/blog/mai-code-2"
    ],
    "first_seen": "2026-12-12",
-   "updated": "2026-12-12"
+   "updated": "2026-12-13",
+   "line": "Code Flash",
+   "based_on": "microsoft-mai-thinking-1",
+   "relation": "Built on"
   },
   {
    "id": "microsoft-mai-thinking-1",
@@ -1237,7 +1284,8 @@
     "https://simonwillison.net/2026/jun/2/microsofts-new-models/"
    ],
    "first_seen": "2026-12-12",
-   "updated": "2026-12-12"
+   "updated": "2026-12-13",
+   "line": "Thinking"
   }
  ],
  "changelog": [
@@ -1759,5 +1807,10 @@
     "https://openrouter.ai/pricing"
    ]
   }
- ]
+ ],
+ "summary": {
+  "text": "OpenAI released GPT-6.3 Astra at the same price as the model it replaces. Microsoft joins the tracker with three MAI models.",
+  "date": "2026-12-13",
+  "covers": 23
+ }
 }
