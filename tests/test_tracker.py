@@ -78,6 +78,13 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["catalog_cursor"], 200)
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), [])
 
+    def test_family_links_must_point_at_tracked_models(self):
+        data = copy.deepcopy(BASE)
+        tracker.apply_patch(data, {"models": [{"id": "acme-one", "based_on": "acme-ghost", "replaces": "acme-one"}]})
+        self.assertEqual(len(tracker.validate(data)), 2)
+        pending = tracker.check(copy.deepcopy(BASE), [entry("acme/two", 200)], date="2026-02-01")
+        self.assertEqual(pending[0]["siblings"][0]["id"], "acme-one")  # the helper is given ids it may link to
+
     def test_patch_that_changes_nothing_keeps_the_date_and_bad_addresses_fail(self):
         data = tracker.apply_patch(copy.deepcopy(BASE), {"models": [{"id": "acme-one", "status": "current"}]}, date="2026-03-01")
         self.assertEqual(data["updated"], "2026-01-01")

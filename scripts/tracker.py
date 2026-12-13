@@ -76,6 +76,15 @@ def validate(data):
             problems.append(f"{mid}: bad status {m.get('status')}")
         if m.get("tier") not in TIERS:
             problems.append(f"{mid}: bad tier {m.get('tier')}")
+    for m in data["models"]:  # family links must point at a tracked model, and a model cannot descend from itself
+        for field in ("based_on", "replaces", "twin_of"):
+            if m.get(field) and (m[field] not in seen or m[field] == m.get("id")):
+                problems.append(f"{m.get('id', '?')}: {field} must be the id of another tracked model, not {m[field]}")
+        parent, hops = m.get("based_on"), 0
+        while parent and hops <= len(seen):
+            parent, hops = next((x.get("based_on") for x in data["models"] if x.get("id") == parent), None), hops + 1
+        if hops > len(seen):
+            problems.append(f"{m.get('id', '?')}: based_on links form a loop")
     for p in data["providers"]:
         if not p.get("id") or not p.get("name"):
             problems.append(f"provider {p.get('id', '?')}: missing id or name")
@@ -116,7 +125,7 @@ def apply_patch(data, patch, date=None, pending=None):
         draft = drafts.get(new.get("openrouter_id"))
         if draft and "id" not in new:  # a new card: the patch supplies the text, the catalog the rest
             slug = re.sub(r"[^a-z0-9]+", "-", draft["openrouter_id"].split("/", 1)[1].lower()).strip("-")
-            new.update({k: v for k, v in draft.items() if k not in ("description", "context") and k not in new})
+            new.update({k: v for k, v in draft.items() if k not in ("description", "context", "siblings") and k not in new})
             new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Provider: Model"
             new.setdefault("id", f"{draft['provider']}-{slug}")
             new.setdefault("status", "current")
@@ -237,6 +246,9 @@ def check(data, catalog, date=None):
                             "open_weights": bool(c.get("is_open_weight")),
                             "modalities": (c.get("architecture") or {}).get("input_modalities") or ["text"],
                             "reasoning": ", ".join("extra high" if e == "xhigh" else e for e in efforts).capitalize() or None,
+                            # the provider's tracked models, so the helper can name a family link by id
+                            "siblings": [{"id": m["id"], "name": m["name"], "line": m.get("line")}
+                                         for m in data["models"] if m["provider"] == prefixes[prefix]],
                             **catalog_row(c)})
     if pending:  # applying the new-models patch moves the marker to here; until then a repeated check finds these again
         data["catalog_cursor_next"] = max(c.get("created", 0) for c in catalog)

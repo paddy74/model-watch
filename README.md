@@ -26,7 +26,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected.
 | `template.html` | main | The page: Feed, Flagships, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
 | `scripts/tracker.py` | main | Commands: `weekly`, `apply`, `reviewed`, `news`, `finish`, `bundle`, `validate` |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
-| `tests/test_tracker.py` | main | Twelve tests on sample data; one more validates the real data when `site/` is present |
+| `tests/test_tracker.py` | main | Thirteen tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -36,6 +36,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected.
 - `providers`: the model providers, meaning the organizations that develop the models. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
 - `tools`: multi-model tools such as OpenCode and GitHub Copilot, which sell an app or paid service that runs models from several providers. Some are owned by a model provider; the card's `maker` field says who, and `maker_id` names a tracked provider so the page can link the tool and the provider to each other. Tools and cloud platforms are shown on the Tools tab; providers on the Providers tab. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
 - `models`, `changelog`: the model cards and the feed.
+- Family links on a model, all optional and shown in the Models tab's Family tree view: `line` (its product line, such as Astra), `based_on` (the id of the model it was built from, which may belong to another provider) with `relation` (the wording, such as "Adapted from"), `based_on_name` (a parent the tracker does not follow, shown greyed out), `replaces` (the id of the model it supersedes), and `twin_of` with `twin_note` (the same model released twice). Only record a link a source states. Validation rejects a link to a model that is not tracked.
 - `summary`: the one or two sentences at the top of the Feed, with the date they were written. The weekly run writes it; `news` lists the changes it has not covered yet.
 
 The scheduled task maintains `models` every week, and re-checks a provider or tool only when the script flags it (see "What a model is still needed for"). The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch. `watch` lists the official pages the script re-reads for an entry, and `watch_name` the name it expects to find on them.
