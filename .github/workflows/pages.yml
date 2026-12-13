@@ -21,6 +21,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,14 +36,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      - name: Refuse to publish bad data
-        run: python3 scripts/tracker.py validate
-      - name: Assemble the site (the page loads models.json from beside it)
-        run: |
-          mkdir _site
-          cp template.html _site/index.html
-          cp site/models.json _site/models.json
-          cp -r logos _site/logos
+      - name: Build the site (validates the data, then copies the page, data and logos)
+        run: python3 scripts/tracker.py bundle _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

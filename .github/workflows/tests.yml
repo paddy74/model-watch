@@ -1,4 +1,4 @@
-# Runs the tests on every change to main. This is the only workflow that is switched on.
+# Runs the tests on every change to main. They include a check of the real data on the site branch.
 name: Tests
 
 on:
@@ -13,11 +13,10 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # Also fetch the site branch when it exists, so the real data file gets validated too.
       - uses: actions/checkout@v7
-        continue-on-error: true
         with:
           ref: site
           path: site
@@ -25,6 +24,3 @@ jobs:
         with:
           python-version: "3.15"
       - run: python3 -m unittest discover tests -v
-      - name: Validate the real data
-        if: hashFiles('site/models.json') != ''
-        run: python3 scripts/tracker.py validate

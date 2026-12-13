@@ -22,6 +22,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -38,7 +39,10 @@ jobs:
         id: finish
         run: |
           python3 scripts/tracker.py finish "github-actions[bot]" "41898282+github-actions[bot]@users.noreply.github.com" | tee result.txt
-          grep -q "now publish" result.txt && echo "publish=yes" >> "$GITHUB_OUTPUT" || true
+          # finish ends its RESULT line with "data changed" when models.json was pushed
+          grep -q "data changed" result.txt && echo "publish=yes" >> "$GITHUB_OUTPUT" || true
+      # A push made with this workflow's own token does not start other workflows, so the site branch's
+      # "Republish when data changes" workflow will not fire for it; ask for the republish directly.
       - name: Republish the GitHub Pages site with the new data
         if: steps.finish.outputs.publish == 'yes'
         env:

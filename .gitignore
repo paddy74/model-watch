@@ -4,3 +4,5 @@ review.json
 review-state.json
 *patch*.json
 __pycache__/
+preview/
+bundle/

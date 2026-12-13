@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
-"""Model tracker: one data file in, one static page out. Standard library only.
+"""Model tracker: keeps one data file current for one static page. Standard library only.
 
-Code lives on the main branch. The data file and the built page live on the site branch,
-checked out in the site/ folder (or wherever MODEL_WATCH_SITE points).
+Code lives on the main branch. The data file lives on the site branch, checked out in the site/ folder.
 
-  tracker.py weekly           check + review in one go; prints one line saying what needs a model
-  tracker.py check            refresh prices and context sizes from the public OpenRouter
-                              catalog, mark retirements, and list unseen models in pending.json
-  tracker.py review           re-read the watched pages of providers and tools and list in
-                              review.json only the entries whose pages changed or went stale
-  tracker.py reviewed [ID..]  record that the listed entries (default: all in review.json) were reviewed
-  tracker.py apply PATCH      merge a small patch (new or changed models, providers and tools)
+  tracker.py weekly             refresh prices and context sizes from the public OpenRouter catalog, mark
+                                retirements, list unseen models in pending.json, re-read the watched pages and
+                                list in review.json the entries whose pages changed; prints what needs a model
+  tracker.py apply PATCH [--new-models]  merge a small patch (models, providers, tools, change notes, Feed
+                                summary); --new-models marks the patch that answers pending.json
+  tracker.py reviewed [ID..]    record that the listed entries (default: all in review.json) were reviewed
+  tracker.py news               list the changes the Feed summary does not cover yet
   tracker.py finish NAME EMAIL  run the tests, validate, then commit and push the site branch if needed
-  tracker.py validate         check the data file
-  tracker.py preview          copy the page next to the data so site/ can be served locally
+  tracker.py bundle [FOLDER]    build the publishable site (page, data, logos); no folder means a local preview
+  tracker.py validate           check the data file
 """
 import copy
 import datetime
 import html as html_lib
 import json
-import os
 import pathlib
 import re
 import shutil
@@ -30,7 +28,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SITE = pathlib.Path(os.environ.get("MODEL_WATCH_SITE", ROOT / "site"))
+SITE = ROOT / "site"
 DATA = SITE / "models.json"
 PENDING = ROOT / "pending.json"
 FINGERPRINTS = SITE / "fingerprints.json"   # what each watched page looked like at its last review
@@ -78,10 +76,16 @@ def validate(data):
             problems.append(f"{mid}: bad status {m.get('status')}")
         if m.get("tier") not in TIERS:
             problems.append(f"{mid}: bad tier {m.get('tier')}")
+    for p in data["providers"]:
+        if not p.get("id") or not p.get("name"):
+            problems.append(f"provider {p.get('id', '?')}: missing id or name")
     for t in data.get("tools", []):
         for field in ("id", "name", "about", "sources"):
             if not t.get(field):
                 problems.append(f"tool {t.get('id', '?')}: missing {field}")
+    for e in data["providers"] + data.get("tools", []) + data["models"]:  # the page turns these into links
+        urls = (e.get("sources") or []) + (e.get("watch") or []) + [h.get("source") for h in e.get("harnesses") or []]
+        problems += [f"{e.get('id', '?')}: address must start with https://: {u}" for u in urls if u and not str(u).startswith("https://")]
     if len(data.get("summary", {}).get("text", "")) > SUMMARY_LIMIT:
         problems.append(f"summary: longer than {SUMMARY_LIMIT} characters")
     return problems
@@ -95,9 +99,17 @@ def log(data, kind, text, model=None, provider=None, date=None):
         entries.sort(key=lambda e: e["date"], reverse=True)  # newest first; same-day entries keep their order
 
 
+STATUS_WORDS = {"deprecated": "is being retired", "restricted": "is now restricted", "current": "is now generally available",
+                "preview": "is in preview"}
+
+
 def apply_patch(data, patch, date=None, pending=None):
-    """Upsert models and providers. Dates and changelog entries are stamped here, not by the caller."""
+    """Upsert models, providers and tools. Dates and change notes are stamped here, not by the caller.
+    Pass the pending list only with the new-models patch: that is what moves the catalog marker on."""
     date = date or today()
+    def content():
+        return json.dumps([data["models"], data["providers"], data.get("tools") or [], data.get("changelog") or [], data.get("summary")])
+    before = content()
     models = {m["id"]: m for m in data["models"]}
     drafts = {row["openrouter_id"]: row for row in pending or []}
     for new in patch.get("models", []):
@@ -105,54 +117,63 @@ def apply_patch(data, patch, date=None, pending=None):
         if draft and "id" not in new:  # a new card: the patch supplies the text, the catalog the rest
             slug = re.sub(r"[^a-z0-9]+", "-", draft["openrouter_id"].split("/", 1)[1].lower()).strip("-")
             new.update({k: v for k, v in draft.items() if k not in ("description", "context") and k not in new})
-            new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Maker: Model"
+            new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Provider: Model"
             new.setdefault("id", f"{draft['provider']}-{slug}")
             new.setdefault("status", "current")
+        if "id" not in new:
+            raise ValueError(f"a model in the patch has no id and no pending openrouter_id: {str(new)[:120]}")
         old = models.get(new["id"])
         if old is None:
             new.setdefault("first_seen", date)
             new["updated"] = date
             data["models"].append(new)
-            log(data, "added", f"{new['name']} added", new["id"], new["provider"], date)
+            log(data, "added", f"{new.get('name', new['id'])} added", new["id"], new.get("provider"), date)
             continue
         changed = {k: v for k, v in new.items() if old.get(k) != v}
         if not changed:
             continue
         if "status" in changed:
-            log(data, "status", f"{old['name']} is now {new['status']}", old["id"], old["provider"], date)
+            log(data, "status", f"{old['name']} {STATUS_WORDS.get(new['status'], 'is now ' + str(new['status']))}", old["id"], old["provider"], date)
         old.update(changed)
         old["updated"] = date
-    providers = {p["id"]: p for p in data["providers"]}
-    for new in patch.get("providers", []):
-        if new["id"] in providers:
-            providers[new["id"]].update(new)
-        else:
-            data["providers"].append(new)
-    tools = {t["id"]: t for t in data.setdefault("tools", [])}
-    for new in patch.get("tools", []):
-        if new["id"] in tools:
-            tools[new["id"]].update(new)
-        else:
-            data["tools"].append(new)
+    for group in ("providers", "tools"):
+        known = {e["id"]: e for e in data.setdefault(group, [])}
+        for new in patch.get(group, []):
+            if new.get("id") in known:
+                known[new["id"]].update(new)
+            else:
+                data[group].append(new)
     for entry in patch.get("changelog", []):
         log(data, entry.get("kind", "note"), entry["text"], entry.get("model"), entry.get("provider"),
             entry.get("date", date))
     text = (patch.get("summary") or "").strip()
-    if text and text != data.get("summary", {}).get("text"):  # the short written summary at the top of the Feed
-        data["summary"] = {"text": text, "date": date}
-    if "catalog_cursor_next" in data:
+    if text:  # the short written summary at the top of the Feed, and how many change notes it covers
+        same = text == data.get("summary", {}).get("text")
+        data["summary"] = {"text": text, "date": data["summary"]["date"] if same else date, "covers": len(data.get("changelog", []))}
+    if pending is not None and "catalog_cursor_next" in data:
         data["catalog_cursor"] = data.pop("catalog_cursor_next")
-    data["updated"] = date
+    if before != content():
+        data["updated"] = date
     return data
 
 
 def news(data):
-    """Changes logged since the Feed summary was last written: what the next summary should cover."""
-    since = data.get("summary", {}).get("date") or (datetime.date.fromisoformat(today()) - datetime.timedelta(days=7)).isoformat()
+    """The change notes the Feed summary does not cover yet. New notes go to the front of the list, so they
+    are counted from there; a note added with an old date can be miscounted by one."""
+    notes, summary = data.get("changelog", []), data.get("summary", {})
     names = {p["id"]: p["name"] for p in data["providers"]}
-    return {"since": since, "current_summary": data.get("summary", {}).get("text", ""),
+    return {"current_summary": summary.get("text", ""),
             "changes": [{"date": e["date"], "provider": names.get(e.get("provider"), ""), "text": e["text"]}
-                        for e in data.get("changelog", []) if e["date"] > since]}
+                        for e in notes[:max(0, len(notes) - summary.get("covers", 0))]]}
+
+
+PRICE_WORDS = {"price_in": "input", "price_out": "output", "price_cached_in": "cached input"}
+
+
+def money(value):
+    """$8, $0.50, $0.025: whole dollars bare, otherwise at least two decimal places."""
+    text = f"{value:.4f}".rstrip("0")
+    return "$" + (text.rstrip(".") if text.endswith(".") else text if len(text.partition(".")[2]) >= 2 else text + "0")
 
 
 def catalog_row(c):
@@ -181,21 +202,21 @@ def check(data, catalog, date=None):
         if c is None:
             if m["status"] != "deprecated" and not m.get("catalog_missing"):
                 m["catalog_missing"] = date
-                log(data, "note", f"{m['name']} left the public catalog; check whether it was retired",
+                log(data, "note", f"{m['name']} is no longer listed in the public catalog and may have been retired",
                     m["id"], m["provider"], date)
             continue
         retires = c.get("expiration_date")
         if retires and m["status"] in ("current", "preview"):
             m.update(status="deprecated", retires=retires, updated=date)
-            log(data, "status", f"{m['name']} is being retired; it leaves the catalog on {retires}",
+            log(data, "status", f"{m['name']} is being retired on {retires}",
                 m["id"], m["provider"], date)
         for field, value in catalog_row(c).items():
             if field == "max_output_tokens" and m.get(field):
                 continue  # catalog hosts cap replies differently; keep the provider's own figure
             if value is not None and m.get(field) != value:
                 if field.startswith("price") and m.get(field) is not None:
-                    log(data, "price", f"{m['name']} {field.replace('price_', 'price ')}: "
-                        f"${m[field]} to ${value} per million tokens", m["id"], m["provider"], date)
+                    log(data, "price", f"{m['name']} {PRICE_WORDS[field]} price changed from {money(m[field])} to "
+                        f"{money(value)} per million tokens", m["id"], m["provider"], date)
                 m[field] = value
                 m["updated"] = date
     prefixes = {pre: p["id"] for p in data["providers"] for pre in p.get("catalog_prefixes", [])}
@@ -217,14 +238,11 @@ def check(data, catalog, date=None):
                             "modalities": (c.get("architecture") or {}).get("input_modalities") or ["text"],
                             "reasoning": ", ".join("extra high" if e == "xhigh" else e for e in efforts).capitalize() or None,
                             **catalog_row(c)})
-    newest = max([cursor] + [c.get("created", 0) for c in catalog])
-    if pending:
-        data["catalog_cursor_next"] = newest  # apply moves the marker, so a repeated check finds these again
-    else:
-        data["catalog_cursor"] = newest
+    if pending:  # applying the new-models patch moves the marker to here; until then a repeated check finds these again
+        data["catalog_cursor_next"] = max(c.get("created", 0) for c in catalog)
     if (data["models"], data.get("changelog")) != (before["models"], before.get("changelog")):
-        data["updated"] = date  # the page's date follows real changes, not the catalog marker moving
-    data["checked"] = date
+        data["updated"] = date  # the page's date follows real changes only
+    data.pop("checked", None)  # a field older versions wrote and nothing read
     return pending
 
 
@@ -396,42 +414,37 @@ def mark_reviewed(ids, date=None):
 
 
 def finish(name, email):
-    """Everything after the model's part: tests, validation, then commit and push the site branch."""
-    def run(*command, cwd=ROOT):
+    """Everything after the model's part: tests, validation, then commit and push the site branch.
+    The last word of a successful RESULT line says what moved: "data changed", "fingerprints only" or "nothing changed"."""
+    def run(*command, cwd=SITE):
         return subprocess.run(command, cwd=cwd, capture_output=True, text=True)
-    tests = run(sys.executable, "-m", "unittest", "discover", "tests")
+    tests = run(sys.executable, "-m", "unittest", "discover", "tests", cwd=ROOT)
     if tests.returncode:
         sys.exit("RESULT tests failed; nothing committed\n" + tests.stderr[-1500:])
     require_valid(load())
-    ignore = [flag for name in ("checked", "catalog_cursor", "catalog_cursor_next") for flag in ("-I", f'"{name}":')]
-    data_changed = run("git", "diff", "--quiet", *ignore, "--", "models.json", cwd=SITE).returncode != 0
-    if not data_changed:
-        run("git", "checkout", "--", "models.json", cwd=SITE)  # drop the date-only change
-    state_changed = bool(run("git", "status", "--porcelain", "--", "fingerprints.json", cwd=SITE).stdout.strip())
-    if not (data_changed or state_changed):
-        return "RESULT nothing changed; publish nothing"
-    run("git", "config", "user.name", name, cwd=SITE)
-    run("git", "config", "user.email", email, cwd=SITE)
-    run("git", "add", "models.json", *(["fingerprints.json"] if FINGERPRINTS.exists() else []), cwd=SITE)
-    message = f"Update model data {today()}" if data_changed else f"Update review fingerprints {today()}"
-    commit = run("git", "commit", "-m", message, cwd=SITE)
+    changed = run("git", "status", "--porcelain", "--", "models.json", "fingerprints.json").stdout
+    if not changed.strip():
+        return "RESULT nothing changed"
+    what = "data changed" if "models.json" in changed else "fingerprints only"
+    run("git", "config", "user.name", name)
+    run("git", "config", "user.email", email)
+    run("git", "add", "models.json", *(["fingerprints.json"] if FINGERPRINTS.exists() else []))
+    commit = run("git", "commit", "-m", f"Update model data {today()}" if what == "data changed" else f"Update review fingerprints {today()}")
     if commit.returncode:
-        sys.exit("RESULT commit failed; publish nothing\n" + commit.stderr[-800:])
+        sys.exit("RESULT commit failed\n" + commit.stderr[-800:])
     for attempt in (1, 2):  # another writer may have pushed since this run cloned: replay our commit on top
-        pull = run("git", "pull", "--rebase", "origin", "site", cwd=SITE)
+        pull = run("git", "pull", "--rebase", "origin", "site")
         if pull.returncode:
-            run("git", "rebase", "--abort", cwd=SITE)
-            sys.exit("RESULT another update changed the same lines; nothing pushed, publish nothing. "
+            run("git", "rebase", "--abort")
+            sys.exit("RESULT another update changed the same lines; nothing pushed. "
                      "The next run starts from the newer data.\n" + (pull.stdout + pull.stderr)[-600:])
-        push = run("git", "push", "origin", "HEAD:site", cwd=SITE)
+        push = run("git", "push", "origin", "HEAD:site")
         if not push.returncode:
             break
     else:
-        sys.exit("RESULT push failed; publish nothing\n" + push.stderr[-800:])
+        sys.exit("RESULT push failed\n" + push.stderr[-800:])
     require_valid(load())  # the merged file is what gets published
-    head = run("git", "rev-parse", "--short", "HEAD", cwd=SITE).stdout.strip()
-    return f"RESULT pushed {head} to site; " + ("now publish site/models.json to the artifact as models.json"
-                                                 if data_changed else "data unchanged, publish nothing")
+    return f"RESULT pushed {run('git', 'rev-parse', '--short', 'HEAD').stdout.strip()} to site; {what}"
 
 
 def require_valid(data):
@@ -440,47 +453,64 @@ def require_valid(data):
         sys.exit("Data problems:\n  " + "\n  ".join(problems))
 
 
-def preview(data):
-    """The page loads models.json at run time, so a local preview is just the page beside the data."""
+def bundle(data, folder=None):
+    """Build the publishable site: the page as index.html, the data and the logos. This is the one place that
+    says what gets published. With no folder it builds a local preview from the working files; with a folder
+    it is for publishing, so it refuses to copy a page or logo that differs from what is committed."""
     require_valid(data)
-    out = SITE / "index.html"
-    shutil.copyfile(ROOT / "template.html", out)
-    return out
+    if folder:
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "template.html", "logos"], cwd=ROOT, capture_output=True, text=True).stdout
+        if dirty.strip():
+            sys.exit("BUNDLE refused: template.html or logos differ from what is committed\n" + dirty)
+    out = pathlib.Path(folder) if folder else ROOT / "preview"
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "logos").mkdir(parents=True)
+    shutil.copyfile(ROOT / "template.html", out / "index.html")
+    shutil.copyfile(DATA, out / "models.json")
+    for logo in sorted((ROOT / "logos").glob("*.svg")):
+        shutil.copyfile(logo, out / "logos" / logo.name)
+    return sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())
 
 
 def main(argv):
     command = argv[1] if len(argv) > 1 else ""
     data = load()
-    if command in ("check", "weekly"):
-        catalog = json.loads(pathlib.Path(argv[2]).read_text())["data"] if len(argv) > 2 else fetch_catalog()
-        pending = check(data, catalog)
+    if command == "weekly":
+        pending = check(data, fetch_catalog())
         save(data)
-        save(add_context(pending, data) if pending else pending, PENDING)
-        if command == "check":
-            print(f"PENDING {len(pending)}")
-        else:
-            due = run_review(data)
-            print(json.dumps({"pending_models": len(pending), "entries_to_review": len(due),
-                              "review_ids": [d["id"] for d in due]}))
-    elif command == "review":
-        print(f"REVIEW {len(run_review(data))}")
+        PENDING.unlink(missing_ok=True)
+        if pending:
+            save(add_context(pending, data), PENDING)
+        due = run_review(data)
+        print(json.dumps({"pending_models": len(pending), "entries_to_review": len(due),
+                          "review_ids": [d["id"] for d in due]}))
     elif command == "reviewed":
         mark_reviewed(argv[2:])
         print("recorded")
     elif command == "apply":
-        pending = load(PENDING) if PENDING.exists() else []
-        save(apply_patch(data, load(argv[2]), pending=pending))
-        PENDING.unlink(missing_ok=True)  # safe to repeat: the same patch applied twice changes nothing
+        new_models = "--new-models" in argv[3:]  # only this patch uses pending.json and moves the catalog marker on
+        try:  # nothing is saved unless the result is valid, so a bad patch can simply be corrected and applied again
+            new = apply_patch(data, load(argv[2]), pending=(load(PENDING) if PENDING.exists() else []) if new_models else None)
+        except Exception as error:  # a malformed patch, whatever its shape
+            sys.exit(f"Data problems:\n  the patch could not be applied: {error!r}")
+        require_valid(new)
+        save(new)
+        if new_models:
+            PENDING.unlink(missing_ok=True)  # safe to repeat: the same patch applied twice changes nothing
         print("applied")
     elif command == "news":
         print(json.dumps(news(data), indent=1))
     elif command == "finish":
         print(finish(argv[2], argv[3]))
+    elif command == "bundle":
+        folder = argv[2] if len(argv) > 2 else None
+        files = bundle(data, folder)
+        print(f"BUNDLE {folder or ROOT / 'preview'}: " + ", ".join(files))
+        if not folder:
+            print(f"Serve it with: python3 -m http.server --directory {ROOT / 'preview'}")
     elif command == "validate":
         require_valid(data)
         print("valid")
-    elif command == "preview":
-        print(f"{preview(data)}\nServe it with: python3 -m http.server --directory {SITE}")
     else:
         sys.exit(__doc__)
 

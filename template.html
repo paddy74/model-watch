@@ -289,7 +289,7 @@ let modelSort = "provider";  // provider, newest or price
 let toolGroup = "tools";  // which group the Tools tab shows
 
 // A provider's logo is the file logos/<id>.svg; if it is missing, the provider's first letter shows instead.
-const logo = (pid, big) => `<span class="plogo${big ? " big" : ""}" style="background:${COLORS[pid] || ""}"><img src="logos/${esc(pid)}.svg" alt="" onerror="this.replaceWith('${esc(provider(pid).name[0])}')"></span>`;
+const logo = (pid, big) => `<span class="plogo${big ? " big" : ""}" style="background:${COLORS[pid] || ""}"><img src="logos/${encodeURIComponent(pid)}.svg" alt="" data-letter="${esc(provider(pid).name[0])}" onerror="this.replaceWith(this.dataset.letter)"></span>`;
 function chip(pid) { return `<button class="prov lk" data-openprov="${esc(pid)}" title="About ${esc(provider(pid).name)}">${logo(pid)}${esc(provider(pid).name)}</button>`; }
 const STATUS_WORDS = {deprecated: "Retiring", restricted: "Restricted"};
 function flags(m) {
@@ -319,12 +319,12 @@ function card(m) {
 // loaded a page at a time as the reader scrolls.
 const FEED_KINDS = {added: "circle-plus", price: "tag", status: "archive", note: "info"};
 const FEED_WORDS = {added: "Released", price: "Price change", status: "Status change", note: "Note"};
-const FEED_PAGE = 20;
+const FEED_PAGE = 20, FEED_DAYS = 30;  // the Feed, and its summary, cover the last 30 days
 let feedAll = false, feedShown = 0;
 function feedItems() {
   const all = DATA.changelog || [];
   if (feedAll) return all;
-  const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - FEED_DAYS * 864e5).toISOString().slice(0, 10);
   return all.filter(e => e.date >= cutoff).slice(0, 12);
 }
 function renderFeedList(reset) {
@@ -356,7 +356,8 @@ function renderTracker() {
 }
 function renderFeed() {
   const fresh = (DATA.changelog || []).filter(e => e.date > baseline).length;
-  $("lead").hidden = !(DATA.summary && DATA.summary.text); SELF = ""; $("lead").innerHTML = DATA.summary ? rich(DATA.summary.text) : "";
+  const lead = DATA.summary && DATA.summary.text && (Date.now() - new Date(DATA.summary.date + "T00:00:00Z")) / 864e5 <= FEED_DAYS ? DATA.summary.text : "";  // an old summary is not news
+  $("lead").hidden = !lead; SELF = ""; $("lead").innerHTML = rich(lead);
   $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since your last visit.` : "No changes since your last visit.";
   $("newCount").hidden = !fresh; $("newCount").textContent = fresh;
   renderTracker();
@@ -491,7 +492,7 @@ function toolCard(t) {
 function showDialog(html) { $("dlgBody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0; }
 
 const row = (label, value) => value ? `<dt>${label}</dt><dd>${rich(value)}</dd>` : "";
-const links = urls => (urls || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ");
+const links = urls => (urls || []).filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" rel="noopener">${esc(u.replace(/^https:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ");
 function openProvider(id) {
   const p = provider(id), owned = (DATA.tools || []).filter(t => t.maker_id === id);
   SELF = p.name;
@@ -500,7 +501,7 @@ function openProvider(id) {
     <dl>${row("Model family", p.family)}${row("Based in", p.based_in)}${row("Founded", p.founded)}${row("App", p.app)}${row("Coding tool", p.coding_tool)}
     ${row("Lineup", p.summary)}${row("Pick it for", p.strengths)}${row("Watch out for", p.watch_outs)}</dl>
     <h3 style="font-size:14px">Where to use its models</h3>
-    ${(p.harnesses || []).map(h => `<div class="harness"><b>${rich(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${cap(esc(h.kind))}</span><br>${rich(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
+    ${(p.harnesses || []).map(h => `<div class="harness"><b>${rich(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${cap(esc(h.kind))}</span><br>${rich(h.note)}${/^https:\/\//.test(h.source || "") ? ` <a href="${esc(h.source)}" rel="noopener">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
     <h3 style="font-size:14px">Models</h3>
     <div class="row">${liveModels(p).map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>
     ${owned.length ? `<h3 style="font-size:14px">On the Tools tab</h3>
@@ -525,7 +526,7 @@ function openModel(id) {
     <dl>${MODEL_ROWS.slice(2).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${rich(get(m) ?? "Not published")}</dd>`).join("")}
     <dt>Model identifier</dt><dd class="code">${esc(m.api_id || "Not published")}</dd>
     <dt>Tracked since</dt><dd>${fmtDate(m.first_seen)}${m.updated && m.updated !== m.first_seen ? `, updated ${fmtDate(m.updated)}` : ""}</dd>
-    <dt>Sources</dt><dd>${(m.sources || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ")}</dd></dl>
+    <dt>Sources</dt><dd>${links(m.sources)}</dd></dl>
     ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${rich(h.name)}</b>: ${rich(h.note)}</div>`).join("") : ""}`);
 }
 

@@ -17,16 +17,16 @@ The two branches share no history. On `main`, the `site/` folder is ignored; it 
 git worktree add site site
 ```
 
-The scheduled task only ever pushes to `site`, so `main` can stay protected. Set `MODEL_WATCH_SITE` to use a different folder.
+The scheduled task only ever pushes to `site`, so `main` can stay protected.
 
 ## Layout
 
 | Path | Branch | What it is |
 |---|---|---|
 | `template.html` | main | The page: Feed, Flagships, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
-| `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `news`, `finish`, `validate`, `preview` |
+| `scripts/tracker.py` | main | Commands: `weekly`, `apply`, `reviewed`, `news`, `finish`, `bundle`, `validate` |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
-| `tests/test_tracker.py` | main | Eleven tests on sample data; one more validates the real data when `site/` is present |
+| `tests/test_tracker.py` | main | Twelve tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -43,15 +43,14 @@ The scheduled task maintains `models` every week, and re-checks a provider or to
 ## Commands
 
 ```
-python3 scripts/tracker.py weekly              # check + review; prints one line saying what needs a model
-python3 scripts/tracker.py check               # sync numbers from the catalog, mark retirements, list unseen models
-python3 scripts/tracker.py review              # re-read watched pages; list changed or stale entries in review.json
+python3 scripts/tracker.py weekly              # catalog sync and page review; prints one line saying what needs a model
+python3 scripts/tracker.py apply PATCH         # merge a small patch file into the data; saves nothing if the result is invalid
+                                               # add --new-models for the patch that answers pending.json
 python3 scripts/tracker.py reviewed [ID ...]   # record that those entries (default: all listed) were reviewed
-python3 scripts/tracker.py apply PATCH         # merge a small patch file into the data
-python3 scripts/tracker.py news                # changes logged since the Feed summary was written
+python3 scripts/tracker.py news                # change notes the Feed summary does not cover yet
 python3 scripts/tracker.py finish NAME EMAIL   # tests, validation, then commit and push the site branch if needed
+python3 scripts/tracker.py bundle [FOLDER]     # build the site: page, data and logos. No folder: a local preview in preview/
 python3 scripts/tracker.py validate            # check the data file
-python3 scripts/tracker.py preview             # copy the page beside the data, then serve site/ locally
 python3 -m unittest discover tests
 ```
 
@@ -61,19 +60,20 @@ There are two places the site is published. Each is published whole: the current
 
 | Destination | Page | Data |
 |---|---|---|
-| Claude artifact "Model Watch" (private) | Published by hand as `index.html` in the session that changed `template.html`; GitHub cannot publish to a Claude artifact | The scheduled task publishes `site/models.json` as `models.json`, together with an unmodified copy of `template.html`, because its publishing tool refuses a publish that has no page |
+| Claude artifact "Model Watch" (private) | Published by hand in the session that changed `template.html`, and again by every scheduled run; GitHub cannot publish to a Claude artifact | The scheduled task publishes the whole bundle on every successful run, so the artifact also catches up with data that GitHub changed |
 | GitHub Pages (public) | `pages.yml` runs when `template.html` changes on `main` | `pages.yml` runs when `models.json` changes on `site` |
 
 ## How an update works
 
 Everything that can be decided by a script is. A model is called only for the two jobs below, and only when the script says there is something to do.
 
-1. **`weekly` (script).** Runs `check` and `review` and prints one line, for example `{"pending_models": 0, "entries_to_review": 1, "review_ids": ["zed"]}`.
-   - `check` downloads the public OpenRouter catalog, updates prices and context sizes, writes a feed line when a price moves, marks a model as retiring when the catalog gives it an expiration date, and lists newly appeared models in `pending.json`.
-   - `review` re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
-2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row.
+1. **`weekly` (script).** Does two things and prints one line, for example `{"pending_models": 0, "entries_to_review": 1, "review_ids": ["zed"]}`.
+   - The catalog sync downloads the public OpenRouter catalog, updates prices and context sizes, writes a feed line when a price moves, marks a model as retiring when the catalog gives it an expiration date, and lists newly appeared models in `pending.json`.
+   - The page review re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
+2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row. It validates the result first and saves nothing if a patch would leave the data invalid, for example a link that is not an `https` address.
 3. **`reviewed` (script)** records which flagged entries were dealt with, so anything skipped is flagged again next week.
-4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. Its last line says whether the data file needs publishing.
+4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. Its last line ends with what moved: `data changed`, `fingerprints only` or `nothing changed`.
+5. **`bundle` (script)** builds the site that gets published: the page as `index.html`, `models.json` and the logos. GitHub Pages, the scheduled task and the local preview all use it, so what gets published is defined in one place. Given a folder, it refuses to copy a page or logo that differs from what is committed.
 
 ### What a model is still needed for
 
@@ -99,7 +99,7 @@ Everything that can be decided by a script is. A model is called only for the tw
 
 ## Running it twice
 
-Every step is safe to repeat. `review` run twice flags the same entries until `reviewed` has run. `check` run twice finds the same pending models until `apply` has run. `apply` with the same patch changes nothing the second time.
+Every step is safe to repeat. The page review flags the same entries until `reviewed` has run. The catalog sync finds the same pending models until a patch has been applied with `--new-models`; no other patch moves that marker. `apply` with the same patch changes nothing the second time, and a patch that changes nothing leaves the page's "Updated" date alone.
 
 `models.json` is state, not a cache: first-seen dates, the change log and the written descriptions cannot be rebuilt from a fresh run. That is why it is committed to the `site` branch after each update.
 
@@ -117,10 +117,10 @@ A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6
 2. Runs `weekly`.
 3. Only if models are pending, has one helper on Claude Haiku 5.5 write the card text, then runs `apply`.
 4. Only if entries are flagged, has Haiku helpers read them in batches of four, runs `apply`, then `reviewed`.
-5. Runs `news` and, if anything changed since the last Feed summary, writes a new one (two sentences at most, facts from the change list only) and applies it.
-6. Runs `finish`, and publishes to the Model Watch artifact only if `finish` says to: `models.json`, a byte-identical copy of `template.html` from `main` as `index.html`, and the files in `logos/`. It never edits the page, and never commits to or pushes `main`. A page change waiting on `main` therefore reaches the artifact with the next data publish.
+5. Runs `news` and, if any change note is not yet covered by the Feed summary, writes a new one (two sentences at most, facts from the change list only) and applies it. The page stops showing a summary once it is 30 days old.
+6. Runs `finish`. Unless it fails, runs `bundle` and publishes the result to the Model Watch artifact: the page, the data and the logos, exactly as committed. It never edits the page, and never commits to or pushes `main`.
 
-In a week with nothing new, the model's whole job is to run three commands.
+In a week with nothing new, the model's whole job is to run four commands and publish the bundle.
 
 Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind.
 

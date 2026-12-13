@@ -45,10 +45,11 @@ class TrackerTests(unittest.TestCase):
 
     def test_summary_is_stored_and_news_lists_later_changes(self):
         data = tracker.apply_patch(copy.deepcopy(BASE), {"summary": "Acme shipped One."}, date="2026-01-10")
-        self.assertEqual(data["summary"], {"text": "Acme shipped One.", "date": "2026-01-10"})
-        tracker.apply_patch(data, {"summary": "Acme shipped One.", "changelog": [{"text": "later", "provider": "acme"}]}, date="2026-01-12")
-        self.assertEqual(data["summary"]["date"], "2026-01-10")  # unchanged text keeps its date
-        self.assertEqual([c["text"] for c in tracker.news(data)["changes"]], ["later"])
+        self.assertEqual(data["summary"], {"text": "Acme shipped One.", "date": "2026-01-10", "covers": 0})
+        tracker.apply_patch(data, {"changelog": [{"text": "same day, later", "provider": "acme"}]}, date="2026-01-10")
+        self.assertEqual([c["text"] for c in tracker.news(data)["changes"]], ["same day, later"])
+        tracker.apply_patch(data, {"summary": "Acme shipped One."}, date="2026-01-12")  # confirming it covers the new note
+        self.assertEqual((data["summary"]["date"], tracker.news(data)["changes"]), ("2026-01-10", []))
 
     def test_apply_twice_changes_nothing(self):
         data = copy.deepcopy(BASE)
@@ -67,13 +68,23 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["updated"], "2026-02-01")
         quiet = copy.deepcopy(BASE)
         tracker.check(quiet, [entry("acme/one", 50, prompt="0.000001"), entry("other/thing", 999)], date="2026-02-01")
-        self.assertEqual(quiet["updated"], "2026-01-01")  # only the catalog marker moved
+        self.assertEqual((quiet["updated"], quiet["catalog_cursor"]), ("2026-01-01", 100))  # nothing real changed
         # Repeating the check before apply must find the same pending models, not lose them.
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), pending)
+        # Only the new-models patch moves the marker on; any other patch (a review, a summary) leaves it.
+        tracker.apply_patch(data, {"summary": "News."}, date="2026-02-01")
         self.assertEqual(data["catalog_cursor"], 100)
-        tracker.apply_patch(data, {}, date="2026-02-01")
+        tracker.apply_patch(data, {}, date="2026-02-01", pending=pending)
         self.assertEqual(data["catalog_cursor"], 200)
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), [])
+
+    def test_patch_that_changes_nothing_keeps_the_date_and_bad_addresses_fail(self):
+        data = tracker.apply_patch(copy.deepcopy(BASE), {"models": [{"id": "acme-one", "status": "current"}]}, date="2026-03-01")
+        self.assertEqual(data["updated"], "2026-01-01")
+        tracker.apply_patch(data, {"providers": [{"id": "ghost"}], "models": [{"id": "acme-one", "sources": ["javascript:alert(1)"]}]})
+        self.assertEqual(len(tracker.validate(data)), 2)
+        with self.assertRaises(ValueError):
+            tracker.apply_patch(data, {"models": [{"openrouter_id": "acme/unknown", "tier": "fast"}]})
 
 
     def test_new_card_is_filled_from_the_catalog_row(self):
