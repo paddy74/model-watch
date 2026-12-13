@@ -23,7 +23,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 
 | Path | Branch | What it is |
 |---|---|---|
-| `template.html` | main | The page: Feed, Models, Compare and Providers tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
+| `template.html` | main | The page: Feed, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
 | `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `finish`, `validate`, `preview` |
 | `tests/test_tracker.py` | main | Ten tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
@@ -32,8 +32,8 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 
 ### What the data file holds
 
-- `providers`: the model makers. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
-- `tools`: independent tools such as OpenCode, which sell an app or paid service that runs other makers' models but make no models themselves. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
+- `providers`: the model providers, meaning the organizations that develop the models. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
+- `tools`: multi-model tools such as OpenCode and GitHub Copilot, which sell an app or paid service that runs models from several providers. Some are owned by a model provider; the card's `maker` field says who, and `maker_id` names a tracked provider so the page can link the tool and the provider to each other. Tools and cloud platforms are shown on the Tools tab; providers on the Providers tab. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
 - `models`, `changelog`: the model cards and the feed.
 
 The scheduled task maintains `models` every week, and re-checks a provider or tool only when the script flags it (see "What a model is still needed for"). The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch. `watch` lists the official pages the script re-reads for an entry, and `watch_name` the name it expects to find on them.
