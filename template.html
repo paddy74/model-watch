@@ -57,15 +57,16 @@ nav .count{background:var(--fresh);color:var(--surface);border-radius:9px;paddin
   <button class="btn" id="themeBtn" type="button"></button>
 </header>
 <nav><div class="wrap">
-  <a href="#feed" data-icon="rss">Feed<span class="count" id="newCount" hidden></span></a>
-  <a href="#models" data-icon="boxes">Models</a>
-  <a href="#compare" data-icon="columns-2">Compare</a>
-  <a href="#providers" data-icon="building">Providers</a>
-  <a href="#tools" data-icon="wrench">Tools</a>
+  <a href="#feed" data-icon="rss"><span class="lbl">Feed</span><span class="count" id="newCount" hidden></span></a>
+  <a href="#flagships" data-icon="award"><span class="lbl">Flagships</span></a>
+  <a href="#compare" data-icon="columns-2"><span class="lbl">Compare</span></a>
+  <a href="#models" data-icon="boxes"><span class="lbl">Models</span></a>
+  <a href="#tools" data-icon="wrench"><span class="lbl">Tools</span></a>
+  <a href="#providers" data-icon="building"><span class="lbl">Providers</span></a>
 </div></nav>
 
 <style>
-main{padding:22px 16px 48px}
+main.wrap{padding:22px 16px 48px}
 section[hidden]{display:none}
 h2{font-size:19px;margin:24px 0 10px;display:flex;align-items:center;gap:8px}
 h2:first-child{margin-top:0}
@@ -78,6 +79,9 @@ h2:first-child{margin-top:0}
 .card.retiring{background:none}.card.retiring h3{color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .prov{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--muted)}
+.lk{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.lk:hover{color:var(--accent);text-decoration-color:currentColor}
+.prov.lk,.who.lk,h2 .lk{text-decoration:none}.prov.lk:hover,.who.lk:hover,h2 .lk:hover{text-decoration:underline}
 .plogo{width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;overflow:hidden;flex:none;background:var(--muted);color:var(--surface);font:700 12px/1 var(--sans)}
 .plogo img{width:100%;height:100%;display:block}
 .plogo.big{width:30px;height:30px;border-radius:8px;font-size:16px}
@@ -101,7 +105,8 @@ h2:first-child{margin-top:0}
 .log li:last-child{border-bottom:0}
 .log li>.ic{margin-top:.28em;color:var(--muted)}
 .log .what{font-weight:600}
-.log .meta{grid-column:2/4;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+.log .meta{grid-column:2/4;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+.log .meta .who{display:inline-flex;gap:6px;align-items:center;font-weight:600;text-decoration:none}.log .meta .who:hover{text-decoration:underline}
 .log li.fresh{border-left-color:var(--fresh)}
 .log button{background:none;border:0;padding:0;color:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .log button:hover{color:var(--accent);text-decoration-color:currentColor}
@@ -145,8 +150,9 @@ dialog dd{margin:0;overflow-wrap:anywhere}
 #pickBar[hidden]{display:none}
 #pickBar .btn{color:inherit;background:none;border-color:currentColor;flex:none}
 @media (pointer:coarse){.btn,.tools select,.tools input[type=search]{min-height:44px}nav a{padding:13px 8px}#retired{width:22px;height:22px}.log button{padding:3px 0}}
-@media (max-width:430px){nav .wrap{padding:0 2px;gap:0}nav a{padding-inline:5px;font-size:14px}nav .count{font-size:11px;padding:0 5px;margin-left:3px}}
-@media (max-width:400px){nav a{padding-inline:3px;font-size:13px}}  /* five tabs plus the new-items badge on the narrowest phones */
+@media (max-width:560px){nav .wrap{padding:0 4px;gap:0;justify-content:space-between}nav a{padding-inline:11px;font-size:15px}nav a .ic{width:1.2em;height:1.2em}
+nav a:not([aria-current="page"]) .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}  /* six tabs: on phones only the open tab shows its name */
+@media (max-width:350px){nav a{padding-inline:7px}}
 #filterBtn{display:none}
 @media (max-width:640px){#filterBtn{display:inline-flex}#filters:not(.open){display:none}}
 @media (max-width:520px){table{min-width:0;font-size:14px}th,td{padding:8px}th[scope=row]{width:84px}#v-compare .tools select{flex:1 1 100%}.lead{font-size:19px}.lane,.axis{grid-template-columns:104px 1fr}}
@@ -166,10 +172,11 @@ dialog dd{margin:0;overflow-wrap:anywhere}
     </div>
     <ul class="log" id="log"></ul>
     <div id="feedEnd"></div>
-    <div id="tops">
-      <h2><span data-icon="award"></span>Top model from each provider</h2>
-      <div class="grid" id="flagships"></div>
-    </div>
+  </section>
+
+  <section id="v-flagships" hidden>
+    <p class="muted" style="margin:0 0 10px;font-size:15px">The top model from each provider. Where a provider has more than one flagship, this is the newest.</p>
+    <div class="grid" id="flagships"></div>
   </section>
 
   <section id="v-models" hidden>
@@ -239,6 +246,22 @@ const fmtDate = (iso, short) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso
   return `${MONTHS[m[2] - 1]} ${+m[3]}` + (short && m[1] === (DATA.updated || "").slice(0, 4) ? "" : `, ${m[1]}`); };
 const txt = s => esc(s).replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => fmtDate(d));  // prose from the data, with any dates made readable
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+// Cross-links: wherever text names a provider, tool or model that has its own details, the name becomes a link to them.
+// SELF is the name of the thing being described, which is never linked to itself; each name links once per piece of text.
+let LINKS = null, SELF = "";
+function rich(text) {
+  if (!LINKS) {
+    const map = new Map();
+    DATA.models.forEach(m => map.set(m.name, `data-open="${m.id}"`));
+    (DATA.tools || []).forEach(t => map.set(t.name, `data-opentool="${t.id}"`));
+    DATA.providers.forEach(p => map.set(p.name, `data-openprov="${p.id}"`));
+    const names = [...map.keys()].sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    LINKS = {map, re: new RegExp(`(?<![\\w-])(${names.join("|")})(?![\\w-])`, "g")};
+  }
+  const seen = new Set();
+  return txt(text).replace(LINKS.re, name => { const attr = LINKS.map.get(name.replace(/&amp;/g, "&"));
+    if (!attr || name === esc(SELF) || seen.has(name)) return name; seen.add(name); return `<button class="lk" ${attr}>${name}</button>`; });
+}
 const provider = id => DATA.providers.find(p => p.id === id) || {id, name: id};
 const model = id => DATA.models.find(m => m.id === id);
 const tokens = n => n == null ? "Not published" : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 > 5e4 ? 2 : 0).replace(/\.?0+$/, "") + "M" : Math.round(n / 1e3) + "K";
@@ -267,7 +290,7 @@ let toolGroup = "tools";  // which group the Tools tab shows
 
 // A provider's logo is the file logos/<id>.svg; if it is missing, the provider's first letter shows instead.
 const logo = (pid, big) => `<span class="plogo${big ? " big" : ""}" style="background:${COLORS[pid] || ""}"><img src="logos/${esc(pid)}.svg" alt="" onerror="this.replaceWith('${esc(provider(pid).name[0])}')"></span>`;
-function chip(pid) { return `<span class="prov">${logo(pid)}${esc(provider(pid).name)}</span>`; }
+function chip(pid) { return `<button class="prov lk" data-openprov="${esc(pid)}" title="About ${esc(provider(pid).name)}">${logo(pid)}${esc(provider(pid).name)}</button>`; }
 const STATUS_WORDS = {deprecated: "Retiring", restricted: "Restricted"};
 function flags(m) {
   return (isNew(m) ? `<span class="pill fresh">${icon("sparkles")} New</span>` : "")
@@ -310,15 +333,15 @@ function renderFeedList(reset) {
   $("log").innerHTML = items.slice(0, feedShown).map(e => {
     const fresh = e.date > baseline;
     return `<li class="${fresh ? "fresh" : ""}">${icon(FEED_KINDS[e.kind] || "info")}
-    <div class="what"><span class="sr">${FEED_WORDS[e.kind] || "Note"}: </span>${e.model && model(e.model) ? `<button data-open="${e.model}">${txt(e.text)}</button>` : txt(e.text)}</div>
+    <div class="what"><span class="sr">${FEED_WORDS[e.kind] || "Note"}: </span>${e.model && model(e.model) ? `<button data-open="${e.model}">${txt(e.text)}</button>` : rich(e.text)}</div>
     ${fresh ? `<span class="pill fresh">${icon("sparkles")} New</span>` : "<span></span>"}
-    <div class="meta">${e.provider ? logo(e.provider) + esc(provider(e.provider).name) + "," : ""} ${fmtDate(e.date, true)}</div></li>`;
+    <div class="meta">${e.provider ? `<button class="who lk" data-openprov="${esc(e.provider)}">${logo(e.provider)}${esc(provider(e.provider).name)}</button>` : ""}<span>${fmtDate(e.date, true)}</span></div></li>`;
   }).join("") || '<li><span></span><div class="muted">Nothing has changed in the last 30 days.</div></li>';
   const left = items.length - feedShown;
   $("feedEnd").innerHTML = feedAll && left > 0 ? `<button class="btn" id="feedMoreBtn" type="button" style="margin-top:10px">${icon("chevron-down")} Show ${Math.min(FEED_PAGE, left)} more</button>` : "";
   $("feedToggle").hidden = !feedAll && total <= items.length;
   $("feedToggle").innerHTML = feedAll ? `${icon("chevron-up")} Show recent only` : `${icon("chevron-down")} View all ${total}`;
-  $("tops").hidden = $("trackerBlock").hidden = feedAll;  // the full history takes over the page until collapsed
+  $("trackerBlock").hidden = feedAll;  // the full history takes over the page until collapsed
 }
 // Release Tracker: one row per provider, one dot per model released in the last six months.
 function renderTracker() {
@@ -326,18 +349,20 @@ function renderTracker() {
   const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 5, 1)), span = end - start;
   const months = Array.from({length: 6}, (_, i) => MONTHS[(start.getUTCMonth() + i) % 12]);
   const at = iso => (new Date(iso + "T00:00:00Z") - start) / span * 100;
-  $("tracker").innerHTML = DATA.providers.map(p => `<div class="lane"><span class="who">${logo(p.id)}${esc(p.name)}</span><div class="track">${
+  $("tracker").innerHTML = DATA.providers.map(p => `<div class="lane"><button class="who lk" data-openprov="${p.id}" title="About ${esc(p.name)}">${logo(p.id)}${esc(p.name)}</button><div class="track">${
     DATA.models.filter(m => m.provider === p.id && m.released && at(m.released) >= 0 && at(m.released) <= 100).map(m =>
       `<button class="tdot ${isNew(m) ? "fresh" : ""}" data-open="${m.id}" style="left:${at(m.released).toFixed(1)}%" title="${esc(m.name)}, ${fmtDate(m.released)}" aria-label="${esc(m.name)}, released ${fmtDate(m.released)}${isNew(m) ? ", new" : ""}"></button>`).join("")
   }</div></div>`).join("") + `<div class="axis"><span></span><div>${months.map(m => `<span>${m}</span>`).join("")}</div></div>`;
 }
 function renderFeed() {
   const fresh = (DATA.changelog || []).filter(e => e.date > baseline).length;
-  $("lead").hidden = !(DATA.summary && DATA.summary.text); $("lead").textContent = DATA.summary ? DATA.summary.text : "";
+  $("lead").hidden = !(DATA.summary && DATA.summary.text); SELF = ""; $("lead").innerHTML = DATA.summary ? rich(DATA.summary.text) : "";
   $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since your last visit.` : "No changes since your last visit.";
   $("newCount").hidden = !fresh; $("newCount").textContent = fresh;
   renderTracker();
   renderFeedList(true);
+}
+function renderFlagships() {
   const newest = list => list.sort((a, b) => (b.released || "").localeCompare(a.released || ""))[0];
   const tops = DATA.providers.map(p => newest(DATA.models.filter(m => m.provider === p.id && m.tier === "flagship" && m.status === "current"))
     || newest(DATA.models.filter(m => m.provider === p.id && m.status === "current"))).filter(Boolean);
@@ -364,7 +389,7 @@ function renderModels() {
   if (modelSort === "provider") {  // one group per provider: flagship first, then by tier, newest first within a tier
     html = DATA.providers.map(p => {
       const mine = list.filter(m => m.provider === p.id).sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || byDate(a, b));
-      return mine.length ? `<div class="grp">${logo(p.id, true)}<h2>${esc(p.name)}</h2><span class="n">${mine.length} model${mine.length > 1 ? "s" : ""}</span></div><div class="grid">${mine.map(card).join("")}</div>` : "";
+      return mine.length ? `<div class="grp">${logo(p.id, true)}<h2><button class="lk" data-openprov="${p.id}" title="About ${esc(p.name)}">${esc(p.name)}</button></h2><span class="n">${mine.length} model${mine.length > 1 ? "s" : ""}</span></div><div class="grid">${mine.map(card).join("")}</div>` : "";
     }).join("");
   } else {
     const worst = Infinity, cost = m => m.price_in == null ? worst : m.price_in;
@@ -420,8 +445,8 @@ function renderCompare() {
   $("cmpTable").innerHTML = `<thead><tr><th><span class="sr">Field</span></th>${head(a)}${head(b)}</tr></thead>` + rows.map(([name, get, test]) => {
     const win = test ? test(a, b) : null; marked = marked || !!win;
     const cell = (x, side) => win && win[0] === side
-      ? `<td class="win" style="white-space:pre-line"><span class="sr">Stronger: </span>${txt(get(x) ?? "Not published")}<small>${win[1]}</small></td>`
-      : `<td style="white-space:pre-line">${txt(get(x) ?? "Not published")}</td>`;
+      ? `<td class="win" style="white-space:pre-line"><span class="sr">Stronger: </span>${(SELF = x.name, rich(get(x) ?? "Not published"))}<small>${win[1]}</small></td>`
+      : `<td style="white-space:pre-line">${(SELF = x.name, rich(get(x) ?? "Not published"))}</td>`;
     return `<tr><th scope="row">${name}</th>${cell(a, "a")}${cell(b, "b")}</tr>`;
   }).join("");
   $("cmpNote").textContent = models ? (marked ? "Green marks the stronger value where the two can be measured against each other. " : "") + "Prices are in US dollars per million tokens."
@@ -430,15 +455,15 @@ function renderCompare() {
 
 const HARNESS_ICONS = {app: "smartphone", "coding tool": "terminal", "developer platform": "code-xml", "open weights": "download", "cloud platform": "cloud"};
 const liveModels = p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated");
-const fact = (label, value) => `<div><dt>${label}</dt><dd>${txt(value || "None")}</dd></div>`;
+const fact = (label, value) => `<div><dt>${label}</dt><dd>${rich(value || "None")}</dd></div>`;
 function renderProviders() {
-  $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card">
+  $("provGrid").innerHTML = DATA.providers.map(p => (SELF = p.name, `<article class="card">
     <div class="row"><span class="prov">${logo(p.id)}Model provider</span><span style="flex:1"></span><span class="pill">${liveModels(p).length} models</span></div>
     <h3>${esc(p.name)}</h3>
     <div>${txt(p.about || p.summary)}</div>
     <dl class="facts even">${fact("Model family", p.family)}${fact("App", p.app)}${fact("Coding tool", p.coding_tool)}</dl>
     <div class="row"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
-  </article>`).join("");
+  </article>`)).join("");
 }
 function renderTools() {
   const all = DATA.tools || [], tools = all.filter(t => !isCloud(t)), clouds = all.filter(isCloud);
@@ -453,6 +478,7 @@ function renderTools() {
 const isCloud = t => t.kind === "cloud platform";
 const toolLabel = t => `<span class="prov">${icon(HARNESS_ICONS[t.kind] || "wrench")} ${isCloud(t) ? "Cloud platform" : "Multi-model tool"}</span>`;
 function toolCard(t) {
+  SELF = t.name;
   return `<article class="card">
     <div class="row">${toolLabel(t)}</div>
     <h3>${esc(t.name)}</h3>
@@ -464,16 +490,17 @@ function toolCard(t) {
 
 function showDialog(html) { $("dlgBody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0; }
 
-const row = (label, value) => value ? `<dt>${label}</dt><dd>${txt(value)}</dd>` : "";
+const row = (label, value) => value ? `<dt>${label}</dt><dd>${rich(value)}</dd>` : "";
 const links = urls => (urls || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ");
 function openProvider(id) {
   const p = provider(id), owned = (DATA.tools || []).filter(t => t.maker_id === id);
+  SELF = p.name;
   showDialog(`<div class="row dlgtop"><span class="prov">${logo(p.id)}Model provider</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${txt(p.about || "")}</div>
+    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${rich(p.about || "")}</div>
     <dl>${row("Model family", p.family)}${row("Based in", p.based_in)}${row("Founded", p.founded)}${row("App", p.app)}${row("Coding tool", p.coding_tool)}
     ${row("Lineup", p.summary)}${row("Pick it for", p.strengths)}${row("Watch out for", p.watch_outs)}</dl>
     <h3 style="font-size:14px">Where to use its models</h3>
-    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${cap(esc(h.kind))}</span><br>${txt(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
+    ${(p.harnesses || []).map(h => `<div class="harness"><b>${rich(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${cap(esc(h.kind))}</span><br>${rich(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
     <h3 style="font-size:14px">Models</h3>
     <div class="row">${liveModels(p).map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>
     ${owned.length ? `<h3 style="font-size:14px">On the Tools tab</h3>
@@ -482,8 +509,9 @@ function openProvider(id) {
 
 function openTool(id) {
   const t = (DATA.tools || []).find(x => x.id === id), c = isCloud(t);
+  SELF = t.name;
   showDialog(`<div class="row dlgtop">${toolLabel(t)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(t.name)}</h2><div>${txt(t.about)}</div>
+    <h2 id="dlgTitle" style="margin:0">${esc(t.name)}</h2><div>${rich(t.about)}</div>
     <dl>${row(c ? "Run by" : "Made by", t.maker)}${row(c ? "Models from" : "Runs models from", t.runs)}${row(c ? "Billing" : "Paid service", t.paid_service)}${row("Pricing", t.pricing)}
     ${row("Related", t.also)}${row("Pick it for", t.strengths)}${row("Watch out for", t.watch_outs)}<dt>Sources</dt><dd>${links(t.sources)}</dd></dl>
     ${t.maker_id && provider(t.maker_id) ? `<div class="row"><button class="btn" data-openprov="${t.maker_id}">${icon("building")} About ${esc(provider(t.maker_id).name)}</button></div>` : ""}`);
@@ -491,28 +519,29 @@ function openTool(id) {
 
 function openModel(id) {
   const m = model(id), p = provider(m.provider);
+  SELF = m.name;
   showDialog(`<div class="row dlgtop">${chip(m.provider)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
     <h2 id="dlgTitle" style="margin:0">${esc(m.name)}</h2><div class="row">${flags(m)}</div><div>${txt(m.best_for)}</div>
-    <dl>${MODEL_ROWS.slice(2).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${txt(get(m) ?? "Not published")}</dd>`).join("")}
+    <dl>${MODEL_ROWS.slice(2).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${rich(get(m) ?? "Not published")}</dd>`).join("")}
     <dt>Model identifier</dt><dd class="code">${esc(m.api_id || "Not published")}</dd>
     <dt>Tracked since</dt><dd>${fmtDate(m.first_seen)}${m.updated && m.updated !== m.first_seen ? `, updated ${fmtDate(m.updated)}` : ""}</dd>
     <dt>Sources</dt><dd>${(m.sources || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ")}</dd></dl>
-    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${txt(h.note)}</div>`).join("") : ""}`);
+    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${rich(h.name)}</b>: ${rich(h.note)}</div>`).join("") : ""}`);
 }
 
 let currentView = null;
 function route() {
   const hash = location.hash.slice(1) === "makers" ? "providers" : location.hash.slice(1);  // "makers" was this tab's address for a short time
-  const view = ["feed", "models", "compare", "providers", "tools"].includes(hash) ? hash : "feed";
+  const view = ["feed", "flagships", "models", "compare", "providers", "tools"].includes(hash) ? hash : "feed";
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "v-" + view);
   document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  ({feed: renderFeed, models: renderModels, compare: renderCompare, providers: renderProviders, tools: renderTools})[view]();
+  ({feed: renderFeed, flagships: renderFlagships, models: renderModels, compare: renderCompare, providers: renderProviders, tools: renderTools})[view]();
   const one = picked.length === 1 && view !== "compare" && model(picked[0]);
   $("pickBar").hidden = !one;
   if (one) $("pickText").textContent = `Comparing ${one.name}. Pick one more.`;
   if (view !== currentView) {  // a real tab change: start at the top and keep the active tab in sight
     currentView = view; scrollTo(0, 0);
-    $("announce").textContent = {feed: "Feed", models: "Models", compare: "Compare", providers: "Providers", tools: "Tools"}[view] + " view";
+    $("announce").textContent = {feed: "Feed", flagships: "Flagships", models: "Models", compare: "Compare", providers: "Providers", tools: "Tools"}[view] + " view";
     document.querySelector('nav a[aria-current="page"]').scrollIntoView({inline: "center", block: "nearest"});
   }
 }
@@ -557,6 +586,7 @@ function applyTheme() {
 }
 darkQuery.addEventListener("change", applyTheme);
 applyTheme();
+document.querySelectorAll("nav a").forEach(a => a.title = a.querySelector(".lbl").textContent);
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon) + " "));
 
 function start(data) {

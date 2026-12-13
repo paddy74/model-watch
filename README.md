@@ -23,7 +23,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 
 | Path | Branch | What it is |
 |---|---|---|
-| `template.html` | main | The page: Feed, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
+| `template.html` | main | The page: Feed, Flagships, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
 | `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `news`, `finish`, `validate`, `preview` |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
 | `tests/test_tracker.py` | main | Eleven tests on sample data; one more validates the real data when `site/` is present |
