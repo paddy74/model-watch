@@ -43,6 +43,13 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["models"][0]["status"], "deprecated")
         self.assertEqual([e["kind"] for e in data["changelog"]], ["status", "added"])
 
+    def test_summary_is_stored_and_news_lists_later_changes(self):
+        data = tracker.apply_patch(copy.deepcopy(BASE), {"summary": "Acme shipped One."}, date="2026-01-10")
+        self.assertEqual(data["summary"], {"text": "Acme shipped One.", "date": "2026-01-10"})
+        tracker.apply_patch(data, {"summary": "Acme shipped One.", "changelog": [{"text": "later", "provider": "acme"}]}, date="2026-01-12")
+        self.assertEqual(data["summary"]["date"], "2026-01-10")  # unchanged text keeps its date
+        self.assertEqual([c["text"] for c in tracker.news(data)["changes"]], ["later"])
+
     def test_apply_twice_changes_nothing(self):
         data = copy.deepcopy(BASE)
         patch = {"models": [{"id": "acme-one", "status": "deprecated"}], "changelog": [{"text": "Plans renamed"}],

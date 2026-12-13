@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Watch</title>
 <meta name="claude:search" content="Model Watch is a tracker of current language models from OpenAI, Anthropic, Google, xAI, DeepSeek, Meta, Mistral and Microsoft. Browse model cards, see what changed since your last visit, read how each provider's apps and coding tools differ, browse the multi-model coding tools and cloud platforms that run them, and compare two models or two providers side by side. A clean reference page with cards, filters and a comparison table.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap">
 <style>
 /* Layout idea: a reference binder. Sticky tab bar, one column on phones, card grid on wide screens. */
-:root{--bg:#f2f5f4;--surface:#fff;--ink:#16211f;--muted:#5a6a67;--line:#d3dbd9;--accent:#0b6e63;--fresh:#b4530a;--fresh-bg:#fdf1e3;--warn:#9a3324;
---sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1514;--surface:#18211f;--ink:#e5edeb;--muted:#93a3a0;--line:#2b3936;--accent:#56c6b6;--fresh:#f0a35a;--fresh-bg:#33261a;--warn:#ef8a78}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1514;--surface:#18211f;--ink:#e5edeb;--muted:#93a3a0;--line:#2b3936;--accent:#56c6b6;--fresh:#f0a35a;--fresh-bg:#33261a;--warn:#ef8a78}
+:root{--bg:#f3f1f4;--surface:#fff;--ink:#1d1722;--muted:#645c6b;--line:#ddd7e0;--accent:#6b2d5c;--fresh:#a34a06;--fresh-bg:#fdf0dc;--warn:#b3261e;--good:#0f7a4d;--good-bg:#e3f4ea;
+--sans:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Source Serif 4",Georgia,"Times New Roman",serif;--code:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
-h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600;font-family:var(--head);letter-spacing:-.005em}
 a{color:var(--accent)}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-.mono{font-family:var(--mono);font-size:.86em;font-variant-numeric:tabular-nums}
+.code{font-family:var(--code);font-size:.88em}
 .muted{color:var(--muted)}
 .ic{width:1.05em;height:1.05em;flex:none;vertical-align:-.16em}
 </style>
@@ -32,7 +32,7 @@ button,select,input{font:inherit;color:inherit}
 header{padding:18px 16px 0;display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .logo{width:36px;height:36px;flex:none}
-header h1{font-size:22px;letter-spacing:-.01em}
+header h1{font-size:25px;line-height:1.1}
 header p{margin:2px 0 0;color:var(--muted);font-size:13px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:12px}
 nav .wrap{display:flex;gap:2px;overflow-x:auto}
@@ -65,82 +65,109 @@ nav .count{background:var(--fresh);color:var(--surface);border-radius:9px;paddin
 </div></nav>
 
 <style>
-main{padding:18px 16px 48px}
+main{padding:22px 16px 48px}
 section[hidden]{display:none}
-h2{font-size:17px;margin:22px 0 10px}
+h2{font-size:19px;margin:24px 0 10px;display:flex;align-items:center;gap:8px}
 h2:first-child{margin-top:0}
 .headrow{margin-bottom:4px}
 .headrow h2{margin:0}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .card.fresh{border-left:4px solid var(--fresh)}
-.card h3{font-size:16px}
+.card h3{font-size:21px;line-height:1.15}
+.card.retiring{background:none}.card.retiring h3{color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.prov{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
-.pill{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.prov{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--muted)}
+.plogo{width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;overflow:hidden;flex:none;background:var(--muted);color:var(--surface);font:700 12px/1 var(--sans)}
+.plogo img{width:100%;height:100%;display:block}
+.plogo.big{width:30px;height:30px;border-radius:8px;font-size:16px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:1px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.fresh{background:var(--fresh-bg);color:var(--fresh);border-color:transparent}
 .pill.deprecated,.pill.restricted{color:var(--warn);border-color:var(--warn)}
-.pill.tier{border-style:dashed}
+.pill.flagship{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .facts{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
 .facts div{min-width:0}
-.facts dt{font-size:12px;color:var(--muted);font-family:var(--sans)}
+.facts dt{font-size:12.5px;color:var(--muted)}
 .nw{white-space:nowrap}
 .facts.even{grid-template-columns:repeat(3,1fr)}
-.facts dd{margin:0;overflow-wrap:anywhere}
-.btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;font-weight:500}
+.facts dd{margin:0;overflow-wrap:anywhere;font-weight:600}
+.facts.even dd{font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:14px;font-weight:600}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
-.log{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
-.log li{display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.btn[aria-pressed="true"] .muted{color:inherit;opacity:.85}
+.log{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.log li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:start;padding:11px 14px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 .log li:last-child{border-bottom:0}
-.log .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}
-.log .what{display:flex;gap:7px;align-items:flex-start}
-.log .what .ic{margin-top:.24em}
-.log li.fresh{border-left-color:var(--fresh);background:var(--fresh-bg)}
-.log button{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;text-decoration:underline}
+.log li>.ic{margin-top:.28em;color:var(--muted)}
+.log .what{font-weight:600}
+.log .meta{grid-column:2/4;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+.log li.fresh{border-left-color:var(--fresh)}
+.log button{background:none;border:0;padding:0;color:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.log button:hover{color:var(--accent);text-decoration-color:currentColor}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
-.tools input[type=search],.tools select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+.tools input[type=search],.tools select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;min-width:0}
 .tools input[type=search]{flex:1 1 180px}
-.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%;min-width:520px}
 th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
 tr:last-child>*{border-bottom:0}
-th[scope=row]{width:120px;color:var(--muted);font-weight:500;font-size:13px}
-td.diff{background:var(--fresh-bg)}
+th[scope=row]{width:120px;color:var(--muted);font-weight:600;font-size:13.5px}
+thead th{font:600 17px/1.2 var(--head)}thead th .prov{display:flex;font:600 13px var(--sans);margin-top:3px}
+td.win{background:var(--good-bg);font-weight:700}
+td.win small{display:block;color:var(--good);font-weight:600;font-size:13px}
 .harness{border-top:1px solid var(--line);padding-top:8px}
 .harness b{font-weight:600}
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0;width:min(640px,calc(100% - 24px));max-height:88%}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:0;width:min(640px,calc(100% - 24px));max-height:88%}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog .body{padding:0 18px 18px;display:flex;flex-direction:column;gap:10px}
 .dlgtop{position:sticky;top:0;z-index:1;background:var(--surface);padding:14px 0 8px}
 body:has(dialog[open]){overflow:hidden}
 dialog dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:0}
-dialog dt{color:var(--muted);font-size:13px}
+dialog dt{color:var(--muted);font-size:14px}
 dialog dd{margin:0;overflow-wrap:anywhere}
 .empty{color:var(--muted);padding:20px 0}
+.lead{font:600 21px/1.3 var(--head);margin:0 0 4px;text-wrap:pretty;max-width:46em}
+.sub{color:var(--muted);margin:0 0 4px}
+.grp{display:flex;align-items:center;gap:10px;margin:22px 0 10px}.grp:first-child{margin-top:4px}
+.grp h2{margin:0;font-size:20px}.grp .n{margin-left:auto;color:var(--muted);font-size:14px}
+.tracker{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px 8px}
+.lane{display:grid;grid-template-columns:112px 1fr;gap:8px;align-items:center;height:34px;font-size:14px;font-weight:600}
+.lane .who{display:flex;gap:7px;align-items:center;min-width:0;white-space:nowrap}
+.track{position:relative;height:100%;border-bottom:1px solid var(--line);margin-right:6px}
+.tdot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.tdot::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--muted);border:2px solid var(--surface)}
+.tdot.fresh::before{background:var(--fresh)}.tdot:hover::before{background:var(--accent)}
+.axis{display:grid;grid-template-columns:112px 1fr;gap:8px;font-size:12px;color:var(--muted)}.axis div{display:flex;justify-content:space-between;padding-top:4px;margin-right:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .card[id]{scroll-margin-top:60px}
-#pickBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 14px;border-radius:10px;width:max-content;max-width:calc(100% - 24px);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#pickBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 24px);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #pickBar[hidden]{display:none}
-#pickBar .btn{color:inherit;border-color:currentColor;flex:none}
+#pickBar .btn{color:inherit;background:none;border-color:currentColor;flex:none}
 @media (pointer:coarse){.btn,.tools select,.tools input[type=search]{min-height:44px}nav a{padding:13px 8px}#retired{width:22px;height:22px}.log button{padding:3px 0}}
 @media (max-width:430px){nav .wrap{padding:0 2px;gap:0}nav a{padding-inline:5px;font-size:14px}nav .count{font-size:11px;padding:0 5px;margin-left:3px}}
 @media (max-width:400px){nav a{padding-inline:3px;font-size:13px}}  /* five tabs plus the new-items badge on the narrowest phones */
-@media (max-width:520px){table{min-width:0;font-size:13px}th,td{padding:8px}th[scope=row]{width:84px}#v-compare .tools select{flex:1 1 100%}}
+#filterBtn{display:none}
+@media (max-width:640px){#filterBtn{display:inline-flex}#filters:not(.open){display:none}}
+@media (max-width:520px){table{min-width:0;font-size:14px}th,td{padding:8px}th[scope=row]{width:84px}#v-compare .tools select{flex:1 1 100%}.lead{font-size:19px}.lane,.axis{grid-template-columns:104px 1fr}}
 </style>
 <main class="wrap">
   <section id="v-feed">
-    <div class="row headrow">
-      <h2 id="newHead">Recent changes</h2>
+    <p class="lead" id="lead" hidden></p>
+    <p class="sub" id="newHead"></p>
+    <div id="trackerBlock">
+      <h2><span data-icon="calendar"></span>Release Tracker</h2>
+      <div class="tracker" id="tracker"></div>
+    </div>
+    <div class="row headrow" style="margin-top:24px;margin-bottom:10px">
+      <h2><span data-icon="list"></span>Latest changes</h2>
       <span style="flex:1"></span>
       <button class="btn" id="feedToggle" type="button"></button>
     </div>
-    <p class="muted" id="feedNote" style="margin:0 0 8px;font-size:13px"></p>
     <ul class="log" id="log"></ul>
     <div id="feedEnd"></div>
     <div id="tops">
-      <h2>Top model from each provider</h2>
+      <h2><span data-icon="award"></span>Top model from each provider</h2>
       <div class="grid" id="flagships"></div>
     </div>
   </section>
@@ -148,42 +175,49 @@ dialog dd{margin:0;overflow-wrap:anywhere}
   <section id="v-models" hidden>
     <div class="tools">
       <input type="search" id="q" placeholder="Search models" aria-label="Search models">
-      <select id="tierSel" aria-label="Tier"><option value="">All tiers</option><option>flagship</option><option>balanced</option><option>fast</option><option>specialized</option></select>
-      <label class="row"><input type="checkbox" id="retired"> Show retired</label>
+      <button class="btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filters"></button>
     </div>
-    <div class="tools" id="provChips"></div>
+    <div id="filters">
+      <div class="tools">
+        <select id="tierSel" aria-label="Tier"><option value="">All tiers</option><option value="flagship">Flagship</option><option value="balanced">Balanced</option><option value="fast">Fast</option><option value="specialized">Specialized</option></select>
+        <label class="row"><input type="checkbox" id="retired"> Include retiring models</label>
+      </div>
+      <div class="tools" id="provChips"></div>
+    </div>
+    <div class="tools" id="sortSeg" role="group" aria-label="Order"></div>
     <div class="row" style="margin-bottom:12px;min-height:30px">
       <span class="muted" id="modelCount" aria-live="polite"></span>
       <button class="btn" id="clearFilters" type="button" hidden></button>
     </div>
-    <div class="grid" id="modelGrid"></div>
+    <div id="modelGrid"></div>
   </section>
 
   <section id="v-compare" hidden>
     <div class="tools">
-      <button class="btn" id="modeModels" aria-pressed="true">Models</button>
-      <button class="btn" id="modeProviders" aria-pressed="false">Providers</button>
+      <button class="btn" data-mode="models" data-icon="boxes">Models</button>
+      <button class="btn" data-mode="providers" data-icon="building">Providers</button>
+      <button class="btn" data-mode="tools" data-icon="wrench">Tools</button>
       <select id="cmpA" aria-label="First item"></select>
       <span class="muted">against</span>
       <select id="cmpB" aria-label="Second item"></select>
     </div>
     <div class="scroll"><table id="cmpTable"></table></div>
-    <p class="muted" style="font-size:13px">Shaded cells differ between the two columns. Prices are US dollars per million tokens.</p>
+    <p class="muted" id="cmpNote" style="font-size:14px"></p>
   </section>
 
   <section id="v-providers" hidden>
-    <p class="muted" style="margin:0 0 10px;font-size:13px">The organizations that develop the models, with each one's own app and coding tool.</p>
+    <p class="muted" style="margin:0 0 10px;font-size:15px">The organizations that develop the models, with each one's own app and coding tool.</p>
     <div id="provGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
   </section>
 
   <section id="v-tools" hidden>
     <div class="tools" id="toolSeg"></div>
     <div id="toolsBlock">
-      <p class="muted" style="margin:0 0 10px;font-size:13px">Coding tools that run models from several providers. Each card names who owns the tool, since some owners are model providers themselves.</p>
+      <p class="muted" style="margin:0 0 10px;font-size:15px">Coding tools that run models from several providers. Each card names who owns the tool, since some owners are model providers themselves.</p>
       <div id="toolGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
     </div>
     <div id="cloudBlock" hidden>
-      <p class="muted" style="margin:0 0 10px;font-size:13px">Places that host and resell models from several providers under one account and one bill.</p>
+      <p class="muted" style="margin:0 0 10px;font-size:15px">Places that host and resell models from several providers under one account and one bill.</p>
       <div id="cloudGrid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
     </div>
   </section>
@@ -195,15 +229,21 @@ dialog dd{margin:0;overflow-wrap:anywhere}
 <script>
 let DATA;  // loaded from models.json, which is published beside this page
 const COLORS = {openai:"#3d8f6f",anthropic:"#c9703f",google:"#3f7fd6",xai:"#7d7d86",deepseek:"#5a63d8",meta:"#2a9fc0",mistral:"#d6922a",microsoft:"#b0508f"};
-const ICONS = {"building":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 10h.01M12 14h.01M12 6h.01M16 10h.01M16 14h.01M16 6h.01M8 10h.01M8 14h.01M8 6h.01M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3\"/><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/></g>","rss":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></g>","boxes":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3zM7 16.5l-4.74-2.85M7 16.5l5-3m-5 3v5.17m5-8.17V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5zm5 3l-5-3m5 3l4.74-2.85M17 16.5v5.17\"/><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3l5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0zM12 8L7.26 5.15M12 8l4.74-2.85M12 13.5V8\"/></g>","columns-2":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 3v18\"/></g>","wrench":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>","search":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"m21 21l-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></g>","sun":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></g>","moon":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","monitor":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4\"/></g>","chevron-down":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m6 9l6 6l6-6\"/>","chevron-up":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 15l-6-6l-6 6\"/>","x":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M18 6L6 18M6 6l12 12\"/>","circle-plus":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8m-4-4v8\"/></g>","tag":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/></g>","archive":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4\"/></g>","info":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4m0-4h.01\"/></g>","smartphone":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"12\" height=\"20\" x=\"6\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/></g>","terminal":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 19h8M4 17l6-6l-6-6\"/>","code-xml":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16\"/>","download":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10l5 5l5-5\"/></g>","external-link":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M15 3h6v6m-11 5L21 3m-3 10v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","scale":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10\"/></g>","list":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13\"/>","cloud":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>"};
+const ICONS = {"sliders-horizontal":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3\"/>","sparkles":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/></g>","lock":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></g>","calendar":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M8 2v3m8-3v3\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/></g>","award":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"m15.477 12.89l1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/></g>","building":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 10h.01M12 14h.01M12 6h.01M16 10h.01M16 14h.01M16 6h.01M8 10h.01M8 14h.01M8 6h.01M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3\"/><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/></g>","rss":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></g>","boxes":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3zM7 16.5l-4.74-2.85M7 16.5l5-3m-5 3v5.17m5-8.17V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5zm5 3l-5-3m5 3l4.74-2.85M17 16.5v5.17\"/><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3l5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0zM12 8L7.26 5.15M12 8l4.74-2.85M12 13.5V8\"/></g>","columns-2":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 3v18\"/></g>","wrench":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>","search":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"m21 21l-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></g>","sun":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></g>","moon":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","monitor":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4\"/></g>","chevron-down":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m6 9l6 6l6-6\"/>","chevron-up":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 15l-6-6l-6 6\"/>","x":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M18 6L6 18M6 6l12 12\"/>","circle-plus":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8m-4-4v8\"/></g>","tag":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/></g>","archive":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4\"/></g>","info":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4m0-4h.01\"/></g>","smartphone":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"12\" height=\"20\" x=\"6\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/></g>","terminal":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 19h8M4 17l6-6l-6-6\"/>","code-xml":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16\"/>","download":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10l5 5l5-5\"/></g>","external-link":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M15 3h6v6m-11 5L21 3m-3 10v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","scale":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10\"/></g>","list":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13\"/>","cloud":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>"};
 const $ = id => document.getElementById(id);
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Dates are stored as 2026-12-11 and shown as "Dec 11, 2026"; in lists the year is dropped when it is the current one.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmtDate = (iso, short) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return iso || "";
+  return `${MONTHS[m[2] - 1]} ${+m[3]}` + (short && m[1] === (DATA.updated || "").slice(0, 4) ? "" : `, ${m[1]}`); };
+const txt = s => esc(s).replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => fmtDate(d));  // prose from the data, with any dates made readable
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
 const provider = id => DATA.providers.find(p => p.id === id) || {id, name: id};
 const model = id => DATA.models.find(m => m.id === id);
 const tokens = n => n == null ? "Not published" : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 > 5e4 ? 2 : 0).replace(/\.?0+$/, "") + "M" : Math.round(n / 1e3) + "K";
-const money = n => n == null ? null : "$" + (+n).toFixed(n < 1 ? 3 : 2).replace(/\.?0+$/, "");
-const price = m => m.price_in == null ? (m.open_weights ? "Open weights" : "Not published") : `${money(m.price_in)} in / ${money(m.price_out)} out`;
+const money = n => n == null ? null : "$" + (+n).toFixed(3).replace(/0$/, "").replace(/\.00$/, "");  // $8, $0.50, $0.025
+const price = m => m.price_in == null ? (m.open_weights ? "Open weights" : "Not published") : `${money(m.price_in)} in, ${money(m.price_out)} out`;
 
 // "New since last visit": the baseline only moves forward when at least 12 hours passed since the last visit,
 // so reopening the page the same day keeps the highlights.
@@ -218,26 +258,32 @@ function initBaseline() {
   } catch (e) {}
 }
 const isNew = m => (m.first_seen || "") > baseline;
-const isUpdated = m => !isNew(m) && (m.updated || "") > baseline;
 
 let picked = [];           // model ids chosen for comparison
 let provFilter = new Set();
 let cmpMode = "models";
+let modelSort = "provider";  // provider, newest or price
 let toolGroup = "tools";  // which group the Tools tab shows
 
-function chip(pid) { const p = provider(pid); return `<span class="prov"><span class="dot" style="--c:${COLORS[pid] || ""}"></span>${esc(p.name)}</span>`; }
+// A provider's logo is the file logos/<id>.svg; if it is missing, the provider's first letter shows instead.
+const logo = (pid, big) => `<span class="plogo${big ? " big" : ""}" style="background:${COLORS[pid] || ""}"><img src="logos/${esc(pid)}.svg" alt="" onerror="this.replaceWith('${esc(provider(pid).name[0])}')"></span>`;
+function chip(pid) { return `<span class="prov">${logo(pid)}${esc(provider(pid).name)}</span>`; }
+const STATUS_WORDS = {deprecated: "Retiring", restricted: "Restricted"};
+function flags(m) {
+  return (isNew(m) ? `<span class="pill fresh">${icon("sparkles")} New</span>` : "")
+    + (m.status === "restricted" ? `<span class="pill restricted">${icon("lock")} Restricted</span>` : m.status === "deprecated" ? '<span class="pill deprecated">Retiring</span>' : "")
+    + `<span class="pill ${esc(m.tier)}">${cap(esc(m.tier))}</span>`;
+}
 
 function card(m) {
-  const fresh = isNew(m), badge = fresh ? '<span class="pill fresh">New</span>' : isUpdated(m) ? '<span class="pill">Updated</span>' : "";
-  const status = m.status === "current" ? "" : `<span class="pill ${m.status}">${m.status === "deprecated" ? "Retiring" : esc(m.status)}</span>`;
-  return `<article class="card ${fresh ? "fresh" : ""}">
-    <div class="row">${chip(m.provider)}<span style="flex:1"></span>${badge}${status}<span class="pill tier">${esc(m.tier)}</span></div>
+  return `<article class="card ${isNew(m) ? "fresh" : ""} ${m.status === "deprecated" ? "retiring" : ""}">
+    <div class="row">${chip(m.provider)}<span style="flex:1"></span>${flags(m)}</div>
     <h3>${esc(m.name)}</h3>
-    <div>${esc(m.best_for)}</div>
-    <dl class="facts mono">
+    <div>${txt(m.best_for)}</div>
+    <dl class="facts">
       <div><dt>Context</dt><dd>${tokens(m.context_tokens)}</dd></div>
-      <div><dt>Price per 1M tokens</dt><dd>${m.price_in == null ? price(m) : `<span class="nw">${money(m.price_in)} in</span> / <span class="nw">${money(m.price_out)} out</span>`}</dd></div>
-      <div><dt>Released</dt><dd>${esc(m.released || "Unknown")}</dd></div>
+      <div><dt>Price per 1M tokens</dt><dd>${m.price_in == null ? price(m) : `<span class="nw">${money(m.price_in)} in,</span> <span class="nw">${money(m.price_out)} out</span>`}</dd></div>
+      <div><dt>Released</dt><dd class="nw">${m.released ? fmtDate(m.released) : "Unknown"}</dd></div>
     </dl>
     <div class="row">
       <button class="btn" data-open="${m.id}">${icon("list")} Details</button>
@@ -263,20 +309,34 @@ function renderFeedList(reset) {
   if (reset) feedShown = feedAll ? Math.min(FEED_PAGE, items.length) : items.length;
   $("log").innerHTML = items.slice(0, feedShown).map(e => {
     const fresh = e.date > baseline;
-    return `<li class="${fresh ? "fresh" : ""}"><div class="meta"><span class="mono muted">${esc(e.date)}</span>${e.provider ? chip(e.provider) : ""}${fresh ? '<span class="pill fresh">New</span>' : ""}</div>
-    <div class="what">${icon(FEED_KINDS[e.kind] || "info")}<span><span class="sr">${FEED_WORDS[e.kind] || "Note"}: </span>${e.model && model(e.model) ? `<button data-open="${e.model}">${esc(e.text)}</button>` : esc(e.text)}</span></div></li>`;
-  }).join("") || '<li><div class="muted">No changes in the last 30 days.</div></li>';
+    return `<li class="${fresh ? "fresh" : ""}">${icon(FEED_KINDS[e.kind] || "info")}
+    <div class="what"><span class="sr">${FEED_WORDS[e.kind] || "Note"}: </span>${e.model && model(e.model) ? `<button data-open="${e.model}">${txt(e.text)}</button>` : txt(e.text)}</div>
+    ${fresh ? `<span class="pill fresh">${icon("sparkles")} New</span>` : "<span></span>"}
+    <div class="meta">${e.provider ? logo(e.provider) + esc(provider(e.provider).name) + "," : ""} ${fmtDate(e.date, true)}</div></li>`;
+  }).join("") || '<li><span></span><div class="muted">Nothing has changed in the last 30 days.</div></li>';
   const left = items.length - feedShown;
   $("feedEnd").innerHTML = feedAll && left > 0 ? `<button class="btn" id="feedMoreBtn" type="button" style="margin-top:10px">${icon("chevron-down")} Show ${Math.min(FEED_PAGE, left)} more</button>` : "";
   $("feedToggle").hidden = !feedAll && total <= items.length;
-  $("feedToggle").innerHTML = feedAll ? `${icon("chevron-up")} Collapse` : `${icon("chevron-down")} View all ${total}`;
-  $("tops").hidden = feedAll;  // the full history takes over the page until collapsed
-  $("feedNote").textContent = feedAll ? (feedShown < total ? `Full history: showing ${feedShown} of ${total}. Scroll for more.` : `Full history: all ${total} items.`) : `Last 30 days, up to 12 items. Showing ${items.length} of ${total}.`;
+  $("feedToggle").innerHTML = feedAll ? `${icon("chevron-up")} Show recent only` : `${icon("chevron-down")} View all ${total}`;
+  $("tops").hidden = $("trackerBlock").hidden = feedAll;  // the full history takes over the page until collapsed
+}
+// Release Tracker: one row per provider, one dot per model released in the last six months.
+function renderTracker() {
+  const end = new Date(DATA.updated + "T00:00:00Z"); end.setUTCMonth(end.getUTCMonth() + 1, 0);        // last day of this month
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 5, 1)), span = end - start;
+  const months = Array.from({length: 6}, (_, i) => MONTHS[(start.getUTCMonth() + i) % 12]);
+  const at = iso => (new Date(iso + "T00:00:00Z") - start) / span * 100;
+  $("tracker").innerHTML = DATA.providers.map(p => `<div class="lane"><span class="who">${logo(p.id)}${esc(p.name)}</span><div class="track">${
+    DATA.models.filter(m => m.provider === p.id && m.released && at(m.released) >= 0 && at(m.released) <= 100).map(m =>
+      `<button class="tdot ${isNew(m) ? "fresh" : ""}" data-open="${m.id}" style="left:${at(m.released).toFixed(1)}%" title="${esc(m.name)}, ${fmtDate(m.released)}" aria-label="${esc(m.name)}, released ${fmtDate(m.released)}${isNew(m) ? ", new" : ""}"></button>`).join("")
+  }</div></div>`).join("") + `<div class="axis"><span></span><div>${months.map(m => `<span>${m}</span>`).join("")}</div></div>`;
 }
 function renderFeed() {
   const fresh = (DATA.changelog || []).filter(e => e.date > baseline).length;
-  $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since you last looked` : "Nothing new since you last looked";
+  $("lead").hidden = !(DATA.summary && DATA.summary.text); $("lead").textContent = DATA.summary ? DATA.summary.text : "";
+  $("newHead").textContent = fresh ? `${fresh} change${fresh > 1 ? "s" : ""} since your last visit.` : "No changes since your last visit.";
   $("newCount").hidden = !fresh; $("newCount").textContent = fresh;
+  renderTracker();
   renderFeedList(true);
   const newest = list => list.sort((a, b) => (b.released || "").localeCompare(a.released || ""))[0];
   const tops = DATA.providers.map(p => newest(DATA.models.filter(m => m.provider === p.id && m.tier === "flagship" && m.status === "current"))
@@ -290,61 +350,92 @@ function feedMore() {
 }
 addEventListener("scroll", feedMore, {passive: true});
 
+const TIER_ORDER = ["flagship", "balanced", "fast", "specialized"];
+const SORTS = [["provider", "By provider", "building"], ["newest", "Newest", "calendar"], ["price", "Lowest price", "tag"]];
 function renderModels() {
   const q = $("q").value.trim().toLowerCase(), tier = $("tierSel").value, retired = $("retired").checked;
-  $("provChips").innerHTML = DATA.providers.map(p => `<button class="btn" data-prov="${p.id}" aria-pressed="${provFilter.has(p.id)}"><span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span> ${esc(p.name)}</button>`).join("");
-  const order = DATA.providers.map(p => p.id);
-  const list = DATA.models.filter(m => (retired || m.status !== "deprecated") && (!tier || m.tier === tier)
-    && (!provFilter.size || provFilter.has(m.provider))
-    && (!q || [m.name, m.api_id, m.best_for, m.notes, provider(m.provider).name].join(" ").toLowerCase().includes(q)))
-    .sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider) || (b.released || "").localeCompare(a.released || ""));
-  $("modelGrid").innerHTML = list.map(card).join("") || '<p class="empty">No models match. Clear the filters or turn on Show retired.</p>';
-  $("modelCount").textContent = `Showing ${list.length} of ${DATA.models.length} models`;
+  $("provChips").innerHTML = DATA.providers.map(p => `<button class="btn" data-prov="${p.id}" aria-pressed="${provFilter.has(p.id)}">${logo(p.id)} ${esc(p.name)}</button>`).join("");
+  $("sortSeg").innerHTML = SORTS.map(([id, label, ic]) => `<button class="btn" data-sort="${id}" aria-pressed="${modelSort === id}">${icon(ic)} ${label}</button>`).join("");
+  const live = DATA.models.filter(m => retired || m.status !== "deprecated");
+  const list = live.filter(m => (!tier || m.tier === tier) && (!provFilter.size || provFilter.has(m.provider))
+    && (!q || [m.name, m.api_id, m.best_for, m.notes, provider(m.provider).name].join(" ").toLowerCase().includes(q)));
+  const byDate = (a, b) => (b.released || "").localeCompare(a.released || "");
+  let html;
+  if (modelSort === "provider") {  // one group per provider: flagship first, then by tier, newest first within a tier
+    html = DATA.providers.map(p => {
+      const mine = list.filter(m => m.provider === p.id).sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || byDate(a, b));
+      return mine.length ? `<div class="grp">${logo(p.id, true)}<h2>${esc(p.name)}</h2><span class="n">${mine.length} model${mine.length > 1 ? "s" : ""}</span></div><div class="grid">${mine.map(card).join("")}</div>` : "";
+    }).join("");
+  } else {
+    const worst = Infinity, cost = m => m.price_in == null ? worst : m.price_in;
+    html = `<div class="grid">${[...list].sort(modelSort === "price" ? (a, b) => cost(a) - cost(b) || byDate(a, b) : byDate).map(card).join("")}</div>`;
+  }
+  $("modelGrid").innerHTML = list.length ? html : '<p class="empty">No models match these filters.</p>';
+  $("modelCount").textContent = list.length === live.length ? `${live.length} models` : `${list.length} of ${live.length} models`;
+  const active = (tier ? 1 : 0) + (retired ? 1 : 0) + provFilter.size;
+  $("filterBtn").innerHTML = `${icon("sliders-horizontal")} Filters${active ? ` <span class="pill flagship">${active}</span>` : ""}`;
   $("clearFilters").hidden = !(q || tier || retired || provFilter.size);
   $("clearFilters").innerHTML = `${icon("x")} Clear filters`;
 }
 
-const MODEL_ROWS = [["Provider", m => provider(m.provider).name], ["Status", m => m.status], ["Tier", m => m.tier], ["Best for", m => m.best_for],
-  ["Released", m => m.released], ["Context window", m => tokens(m.context_tokens)], ["Longest reply", m => tokens(m.max_output_tokens)],
-  ["Price", price], ["Cached input", m => money(m.price_cached_in)], ["Inputs", m => (m.modalities || []).join(", ")],
+// Compare rows: [label, value, optional test]. A test returns [winner, reason] when the two values can be
+// measured against each other, so the stronger one can be marked; rows without a test are never marked.
+const more = (get, why) => (a, b) => get(a) == null || get(b) == null || get(a) === get(b) ? null : [get(a) > get(b) ? "a" : "b", why];
+const cheaper = (a, b) => { if (a.price_in == null || b.price_in == null || a.price_out == null || b.price_out == null) return null;
+  const lo = a.price_in <= b.price_in && a.price_out <= b.price_out, hi = b.price_in <= a.price_in && b.price_out <= a.price_out;
+  return lo === hi ? null : [lo ? "a" : "b", "Lower price"]; };
+const MODEL_ROWS = [["Status", m => m.status === "current" ? "Current" : STATUS_WORDS[m.status] || cap(m.status)], ["Tier", m => cap(m.tier)], ["Best for", m => m.best_for],
+  ["Released", m => m.released ? fmtDate(m.released) : null, more(m => m.released, "Newer")],
+  ["Context window", m => tokens(m.context_tokens), more(m => m.context_tokens, "Larger context")],
+  ["Longest reply", m => tokens(m.max_output_tokens), more(m => m.max_output_tokens, "Longer replies")],
+  ["Price per 1M tokens", price, cheaper], ["Cached input", m => money(m.price_cached_in), more(m => m.price_cached_in == null ? null : -m.price_cached_in, "Lower price")],
+  ["Inputs", m => (m.modalities || []).join(", ")],
   ["Reasoning effort", m => m.reasoning], ["Open weights", m => m.open_weights ? "Yes" : "No"], ["Where you get it", m => m.access], ["Notes", m => m.notes]];
 const PROV_ROWS = [["Who they are", p => p.about], ["Model family", p => p.family], ["Based in", p => p.based_in], ["Founded", p => p.founded],
   ["App", p => p.app], ["Coding tool", p => p.coding_tool], ["Lineup", p => p.summary], ["Pick it for", p => p.strengths], ["Watch out for", p => p.watch_outs],
   ["Current models", p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated").map(m => m.name).join(", ")],
   ["Where to use its models", p => (p.harnesses || []).map(h => `${h.name} (${h.kind}): ${h.note}`).join("\n\n")]];
+const TOOL_ROWS = [["Type", t => isCloud(t) ? "Cloud platform" : "Multi-model tool"], ["Owner", t => t.maker], ["What it is", t => t.about], ["Models from", t => t.runs],
+  ["Paid service", t => t.paid_service], ["Pricing", t => t.pricing], ["Pick it for", t => t.strengths], ["Watch out for", t => t.watch_outs]];
 
 function renderCompare() {
-  const models = cmpMode === "models";
-  $("modeModels").setAttribute("aria-pressed", models); $("modeProviders").setAttribute("aria-pressed", !models);
-  const items = models ? DATA.models : DATA.providers, rows = models ? MODEL_ROWS : PROV_ROWS;
-  const label = x => models ? `${provider(x.provider).name}: ${x.name}` : x.name;
-  const want = models ? picked : [];
-  [$("cmpA"), $("cmpB")].forEach((sel, i) => {
-    const keep = want[i] || (sel.dataset.mode === cmpMode && sel.value) || (items[i] || items[0]).id;
-    sel.innerHTML = items.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join("");
-    sel.value = keep; sel.dataset.mode = cmpMode;
-  });
-  const A = $("cmpA"), B = $("cmpB");
-  if (A.value === B.value) B.value = (items.find(x => x.id !== A.value) || items[0]).id;
+  const models = cmpMode === "models", tools = cmpMode === "tools";
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === cmpMode));
+  const items = models ? DATA.models : tools ? DATA.tools || [] : DATA.providers, rows = models ? MODEL_ROWS : tools ? TOOL_ROWS : PROV_ROWS;
+  const label = x => models ? `${provider(x.provider).name}: ${x.name}` : tools ? `${isCloud(x) ? "Cloud platform" : "Multi-model tool"}: ${x.name}` : x.name;
+  const want = models ? picked : [], A = $("cmpA"), B = $("cmpB");
+  const keepA = want[0] || (A.dataset.mode === cmpMode && A.value) || items[0].id;
+  A.innerHTML = items.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join(""); A.value = keepA;
+  const a = items.find(x => x.id === A.value);
+  const peers = tools ? items.filter(x => isCloud(x) === isCloud(a)) : items;  // a tool is only compared with tools of its own type
+  const keepB = want[1] || (B.dataset.mode === cmpMode && B.value);
+  B.innerHTML = peers.map(x => `<option value="${x.id}">${esc(label(x))}</option>`).join("");
+  B.value = peers.some(x => x.id === keepB && x.id !== a.id) ? keepB : (peers.find(x => x.id !== a.id) || a).id;
+  A.dataset.mode = B.dataset.mode = cmpMode;
   [...A.options].forEach(o => o.disabled = o.value === B.value);
   [...B.options].forEach(o => o.disabled = o.value === A.value);
-  const a = items.find(x => x.id === A.value), b = items.find(x => x.id === B.value);
-  $("cmpTable").innerHTML = `<tr><th><span class="sr">Field</span></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>` + rows.map(([name, get]) => {
-    const va = get(a) ?? "Not published", vb = get(b) ?? "Not published", d = va !== vb ? ' class="diff"' : "";
-    const sr = d ? '<span class="sr">Differs: </span>' : "";
-    return `<tr><th scope="row">${name}</th><td${d} style="white-space:pre-line">${sr}${esc(va)}</td><td${d} style="white-space:pre-line">${sr}${esc(vb)}</td></tr>`;
+  const b = items.find(x => x.id === B.value);
+  const head = x => `<th>${esc(x.name)}${models ? chip(x.provider) : tools ? "" : ""}</th>`;
+  let marked = false;
+  $("cmpTable").innerHTML = `<thead><tr><th><span class="sr">Field</span></th>${head(a)}${head(b)}</tr></thead>` + rows.map(([name, get, test]) => {
+    const win = test ? test(a, b) : null; marked = marked || !!win;
+    const cell = (x, side) => win && win[0] === side
+      ? `<td class="win" style="white-space:pre-line"><span class="sr">Stronger: </span>${txt(get(x) ?? "Not published")}<small>${win[1]}</small></td>`
+      : `<td style="white-space:pre-line">${txt(get(x) ?? "Not published")}</td>`;
+    return `<tr><th scope="row">${name}</th>${cell(a, "a")}${cell(b, "b")}</tr>`;
   }).join("");
+  $("cmpNote").textContent = models ? (marked ? "Green marks the stronger value where the two can be measured against each other. " : "") + "Prices are in US dollars per million tokens."
+    : tools ? "Tools are compared with others of the same type." : "";
 }
 
 const HARNESS_ICONS = {app: "smartphone", "coding tool": "terminal", "developer platform": "code-xml", "open weights": "download", "cloud platform": "cloud"};
-const dot = p => `<span class="dot" style="display:inline-block;--c:${COLORS[p.id] || ""}"></span>`;
 const liveModels = p => DATA.models.filter(m => m.provider === p.id && m.status !== "deprecated");
-const fact = (label, value) => `<div><dt>${label}</dt><dd>${esc(value || "None")}</dd></div>`;
+const fact = (label, value) => `<div><dt>${label}</dt><dd>${txt(value || "None")}</dd></div>`;
 function renderProviders() {
   $("provGrid").innerHTML = DATA.providers.map(p => `<article class="card">
-    <div class="row"><span class="prov">${dot(p)} Model provider</span><span style="flex:1"></span><span class="pill tier">${liveModels(p).length} models</span></div>
+    <div class="row"><span class="prov">${logo(p.id)}Model provider</span><span style="flex:1"></span><span class="pill">${liveModels(p).length} models</span></div>
     <h3>${esc(p.name)}</h3>
-    <div>${esc(p.about || p.summary)}</div>
+    <div>${txt(p.about || p.summary)}</div>
     <dl class="facts even">${fact("Model family", p.family)}${fact("App", p.app)}${fact("Coding tool", p.coding_tool)}</dl>
     <div class="row"><button class="btn" data-openprov="${p.id}">${icon("list")} Details</button></div>
   </article>`).join("");
@@ -355,7 +446,7 @@ function renderTools() {
   // One group at a time, picked with the buttons at the top; an empty group gets no button.
   const groups = [["tools", "Multi-model tools", tools.length], ["clouds", "Cloud platforms", clouds.length]].filter(g => g[2]);
   if (!groups.some(g => g[0] === toolGroup)) toolGroup = "tools";
-  $("toolSeg").innerHTML = groups.map(([id, label, n]) => `<button class="btn" data-group="${id}" aria-pressed="${toolGroup === id}">${label} <span class="mono">${n}</span></button>`).join("");
+  $("toolSeg").innerHTML = groups.map(([id, label, n]) => `<button class="btn" data-group="${id}" aria-pressed="${toolGroup === id}">${icon(id === "clouds" ? "cloud" : "terminal")} ${label} <span class="muted">${n}</span></button>`).join("");
   $("toolsBlock").hidden = toolGroup !== "tools"; $("cloudBlock").hidden = toolGroup !== "clouds";
 }
 // Multi-model tools and cloud platforms share one card; only the labels differ.
@@ -363,9 +454,9 @@ const isCloud = t => t.kind === "cloud platform";
 const toolLabel = t => `<span class="prov">${icon(HARNESS_ICONS[t.kind] || "wrench")} ${isCloud(t) ? "Cloud platform" : "Multi-model tool"}</span>`;
 function toolCard(t) {
   return `<article class="card">
-    <div class="row">${toolLabel(t)}<span style="flex:1"></span>${isCloud(t) ? "" : `<span class="pill tier">${esc(t.kind)}</span>`}</div>
+    <div class="row">${toolLabel(t)}</div>
     <h3>${esc(t.name)}</h3>
-    <div>${esc(t.about)}</div>
+    <div>${txt(t.about)}</div>
     <dl class="facts even">${fact(isCloud(t) ? "Models from" : "Runs models from", t.runs_short)}${fact(isCloud(t) ? "Billing" : "Paid service", t.paid_service)}${fact(isCloud(t) ? "Price against direct" : "Price", t.price_short)}</dl>
     <div class="row"><button class="btn" data-opentool="${t.id}">${icon("list")} Details</button></div>
   </article>`;
@@ -373,16 +464,16 @@ function toolCard(t) {
 
 function showDialog(html) { $("dlgBody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0; }
 
-const row = (label, value) => value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : "";
+const row = (label, value) => value ? `<dt>${label}</dt><dd>${txt(value)}</dd>` : "";
 const links = urls => (urls || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ");
 function openProvider(id) {
   const p = provider(id), owned = (DATA.tools || []).filter(t => t.maker_id === id);
-  showDialog(`<div class="row dlgtop"><span class="prov">${dot(p)} Model provider</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${esc(p.about || "")}</div>
+  showDialog(`<div class="row dlgtop"><span class="prov">${logo(p.id)}Model provider</span><span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
+    <h2 id="dlgTitle" style="margin:0">${esc(p.name)}</h2><div>${txt(p.about || "")}</div>
     <dl>${row("Model family", p.family)}${row("Based in", p.based_in)}${row("Founded", p.founded)}${row("App", p.app)}${row("Coding tool", p.coding_tool)}
     ${row("Lineup", p.summary)}${row("Pick it for", p.strengths)}${row("Watch out for", p.watch_outs)}</dl>
     <h3 style="font-size:14px">Where to use its models</h3>
-    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${esc(h.kind)}</span><br>${esc(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
+    ${(p.harnesses || []).map(h => `<div class="harness"><b>${esc(h.name)}</b> <span class="pill">${icon(HARNESS_ICONS[h.kind] || "info")} ${cap(esc(h.kind))}</span><br>${txt(h.note)}${h.source ? ` <a href="${esc(h.source)}">Source ${icon("external-link")}</a>` : ""}</div>`).join("")}
     <h3 style="font-size:14px">Models</h3>
     <div class="row">${liveModels(p).map(m => `<button class="btn" data-open="${m.id}">${esc(m.name)}</button>`).join("")}</div>
     ${owned.length ? `<h3 style="font-size:14px">On the Tools tab</h3>
@@ -392,7 +483,7 @@ function openProvider(id) {
 function openTool(id) {
   const t = (DATA.tools || []).find(x => x.id === id), c = isCloud(t);
   showDialog(`<div class="row dlgtop">${toolLabel(t)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(t.name)}</h2><div>${esc(t.about)}</div>
+    <h2 id="dlgTitle" style="margin:0">${esc(t.name)}</h2><div>${txt(t.about)}</div>
     <dl>${row(c ? "Run by" : "Made by", t.maker)}${row(c ? "Models from" : "Runs models from", t.runs)}${row(c ? "Billing" : "Paid service", t.paid_service)}${row("Pricing", t.pricing)}
     ${row("Related", t.also)}${row("Pick it for", t.strengths)}${row("Watch out for", t.watch_outs)}<dt>Sources</dt><dd>${links(t.sources)}</dd></dl>
     ${t.maker_id && provider(t.maker_id) ? `<div class="row"><button class="btn" data-openprov="${t.maker_id}">${icon("building")} About ${esc(provider(t.maker_id).name)}</button></div>` : ""}`);
@@ -401,12 +492,12 @@ function openTool(id) {
 function openModel(id) {
   const m = model(id), p = provider(m.provider);
   showDialog(`<div class="row dlgtop">${chip(m.provider)}<span style="flex:1"></span><button class="btn" id="dlgClose">${icon("x")} Close</button></div>
-    <h2 id="dlgTitle" style="margin:0">${esc(m.name)}</h2><div>${esc(m.best_for)}</div>
-    <dl>${MODEL_ROWS.slice(1).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${esc(get(m) ?? "Not published")}</dd>`).join("")}
-    <dt>Model identifier</dt><dd class="mono">${esc(m.api_id || "Not published")}</dd>
-    <dt>Tracked since</dt><dd>${esc(m.first_seen || "")}${m.updated && m.updated !== m.first_seen ? `, updated ${esc(m.updated)}` : ""}</dd>
+    <h2 id="dlgTitle" style="margin:0">${esc(m.name)}</h2><div class="row">${flags(m)}</div><div>${txt(m.best_for)}</div>
+    <dl>${MODEL_ROWS.slice(2).filter(r => r[0] !== "Best for").map(([n, get]) => `<dt>${n}</dt><dd>${txt(get(m) ?? "Not published")}</dd>`).join("")}
+    <dt>Model identifier</dt><dd class="code">${esc(m.api_id || "Not published")}</dd>
+    <dt>Tracked since</dt><dd>${fmtDate(m.first_seen)}${m.updated && m.updated !== m.first_seen ? `, updated ${fmtDate(m.updated)}` : ""}</dd>
     <dt>Sources</dt><dd>${(m.sources || []).map(u => `<a href="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join(", ")}</dd></dl>
-    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${esc(h.note)}</div>`).join("") : ""}`);
+    ${(p.harnesses || []).length ? `<h3 style="font-size:14px">How ${esc(p.name)} access differs</h3>` + p.harnesses.map(h => `<div class="harness"><b>${esc(h.name)}</b>: ${txt(h.note)}</div>`).join("") : ""}`);
 }
 
 let currentView = null;
@@ -438,12 +529,14 @@ document.addEventListener("click", e => {
   else if (t.dataset.opentool) openTool(t.dataset.opentool);
   else if (t.dataset.group) { toolGroup = t.dataset.group; renderTools(); document.querySelector(`[data-group="${toolGroup}"]`).focus(); }
   else if (t.id === "clearFilters") { $("q").value = ""; $("tierSel").value = ""; $("retired").checked = false; provFilter.clear(); renderModels(); $("q").focus(); }
+  else if (t.id === "filterBtn") { const open = $("filters").classList.toggle("open"); t.setAttribute("aria-expanded", open); }
   else if (t.id === "pickClear") { picked = []; route(); }
   else if (t.id === "feedMoreBtn") { feedShown += FEED_PAGE; renderFeedList(false); }
   else if (t.id === "dlgClose") $("dlg").close();
   else if (t.id === "feedToggle") { feedAll = !feedAll; renderFeedList(true); feedMore(); }
   else if (t.id === "themeBtn") { themeChoice = (themeChoice || systemTheme()) === "dark" ? "light" : "dark"; try { localStorage.setItem("modelwatch.theme", themeChoice); } catch (e) {} applyTheme(); }
-  else if (t.id === "modeModels" || t.id === "modeProviders") { cmpMode = t.id === "modeModels" ? "models" : "providers"; picked = []; renderCompare(); }
+  else if (t.dataset.mode) { cmpMode = t.dataset.mode; picked = []; renderCompare(); }
+  else if (t.dataset.sort) { modelSort = t.dataset.sort; renderModels(); document.querySelector(`[data-sort="${modelSort}"]`).focus(); }
 });
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
 ["q", "tierSel", "retired"].forEach(id => $(id).addEventListener("input", renderModels));
@@ -468,11 +561,11 @@ document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("af
 
 function start(data) {
   DATA = data; initBaseline();
-  $("stamp").textContent = `${DATA.models.filter(m => m.status !== "deprecated").length} models from ${DATA.providers.length} providers. Data updated ${DATA.updated}.`;
+  $("stamp").textContent = `${DATA.models.filter(m => m.status !== "deprecated").length} models from ${DATA.providers.length} providers. Updated ${fmtDate(DATA.updated)}.`;
   route();
 }
 fetch("models.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
-  .catch(() => { $("stamp").textContent = "Could not load the model data. Reload the page. If this keeps happening, models.json was not published with the page."; });
+  .catch(() => { $("stamp").textContent = "The model data did not load. Reload the page to try again."; });
 </script>
 </body>
 </html>

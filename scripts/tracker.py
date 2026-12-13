@@ -36,6 +36,7 @@ PENDING = ROOT / "pending.json"
 FINGERPRINTS = SITE / "fingerprints.json"   # what each watched page looked like at its last review
 REVIEW = ROOT / "review.json"               # entries that need a model's attention (read by the helper)
 REVIEW_NEXT = ROOT / "review-state.json"    # their new fingerprints, held back until "reviewed" is run
+SUMMARY_LIMIT = 260  # characters in the Feed summary
 STALE_DAYS = 90  # even an unchanged entry is re-read this often
 PAGE_LIMIT = 30_000_000  # bytes read from one page; Google's cloud price page is about 16.5 million
 CATALOG_URL = "https://openrouter.ai/api/v1/models"
@@ -81,6 +82,8 @@ def validate(data):
         for field in ("id", "name", "about", "sources"):
             if not t.get(field):
                 problems.append(f"tool {t.get('id', '?')}: missing {field}")
+    if len(data.get("summary", {}).get("text", "")) > SUMMARY_LIMIT:
+        problems.append(f"summary: longer than {SUMMARY_LIMIT} characters")
     return problems
 
 
@@ -134,10 +137,22 @@ def apply_patch(data, patch, date=None, pending=None):
     for entry in patch.get("changelog", []):
         log(data, entry.get("kind", "note"), entry["text"], entry.get("model"), entry.get("provider"),
             entry.get("date", date))
+    text = (patch.get("summary") or "").strip()
+    if text and text != data.get("summary", {}).get("text"):  # the short written summary at the top of the Feed
+        data["summary"] = {"text": text, "date": date}
     if "catalog_cursor_next" in data:
         data["catalog_cursor"] = data.pop("catalog_cursor_next")
     data["updated"] = date
     return data
+
+
+def news(data):
+    """Changes logged since the Feed summary was last written: what the next summary should cover."""
+    since = data.get("summary", {}).get("date") or (datetime.date.fromisoformat(today()) - datetime.timedelta(days=7)).isoformat()
+    names = {p["id"]: p["name"] for p in data["providers"]}
+    return {"since": since, "current_summary": data.get("summary", {}).get("text", ""),
+            "changes": [{"date": e["date"], "provider": names.get(e.get("provider"), ""), "text": e["text"]}
+                        for e in data.get("changelog", []) if e["date"] > since]}
 
 
 def catalog_row(c):
@@ -457,6 +472,8 @@ def main(argv):
         save(apply_patch(data, load(argv[2]), pending=pending))
         PENDING.unlink(missing_ok=True)  # safe to repeat: the same patch applied twice changes nothing
         print("applied")
+    elif command == "news":
+        print(json.dumps(news(data), indent=1))
     elif command == "finish":
         print(finish(argv[2], argv[3]))
     elif command == "validate":

@@ -24,8 +24,9 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 | Path | Branch | What it is |
 |---|---|---|
 | `template.html` | main | The page: Feed, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
-| `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `finish`, `validate`, `preview` |
-| `tests/test_tracker.py` | main | Ten tests on sample data; one more validates the real data when `site/` is present |
+| `scripts/tracker.py` | main | Commands: `weekly`, `check`, `review`, `reviewed`, `apply`, `news`, `finish`, `validate`, `preview` |
+| `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
+| `tests/test_tracker.py` | main | Eleven tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents, including "publish the page when you change it" |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -35,6 +36,7 @@ The scheduled task only ever pushes to `site`, so `main` can stay protected. Set
 - `providers`: the model providers, meaning the organizations that develop the models. Each has who they are (`about`, `based_in`, `founded`), their `family` name, their own `app` and `coding_tool`, the lineup `summary`, and `harnesses` (how each access route treats the models).
 - `tools`: multi-model tools such as OpenCode and GitHub Copilot, which sell an app or paid service that runs models from several providers. Some are owned by a model provider; the card's `maker` field says who, and `maker_id` names a tracked provider so the page can link the tool and the provider to each other. Tools and cloud platforms are shown on the Tools tab; providers on the Providers tab. Entries with `kind` set to `cloud platform` (Amazon Bedrock, Microsoft Foundry, Google's platform, OpenRouter) are shown as a separate group.
 - `models`, `changelog`: the model cards and the feed.
+- `summary`: the one or two sentences at the top of the Feed, with the date they were written. The weekly run writes it; `news` lists the changes it has not covered yet.
 
 The scheduled task maintains `models` every week, and re-checks a provider or tool only when the script flags it (see "What a model is still needed for"). The provider facts (`about`, `based_in`, `founded`, `family`) are updated by hand through a patch. `watch` lists the official pages the script re-reads for an entry, and `watch_name` the name it expects to find on them.
 
@@ -46,6 +48,7 @@ python3 scripts/tracker.py check               # sync numbers from the catalog, 
 python3 scripts/tracker.py review              # re-read watched pages; list changed or stale entries in review.json
 python3 scripts/tracker.py reviewed [ID ...]   # record that those entries (default: all listed) were reviewed
 python3 scripts/tracker.py apply PATCH         # merge a small patch file into the data
+python3 scripts/tracker.py news                # changes logged since the Feed summary was written
 python3 scripts/tracker.py finish NAME EMAIL   # tests, validation, then commit and push the site branch if needed
 python3 scripts/tracker.py validate            # check the data file
 python3 scripts/tracker.py preview             # copy the page beside the data, then serve site/ locally
@@ -114,7 +117,8 @@ A Claude scheduled task named "Model Watch weekly update" runs every Friday at 6
 2. Runs `weekly`.
 3. Only if models are pending, has one helper on Claude Haiku 5.5 write the card text, then runs `apply`.
 4. Only if entries are flagged, has Haiku helpers read them in batches of four, runs `apply`, then `reviewed`.
-5. Runs `finish`, and publishes to the Model Watch artifact only if `finish` says to: `models.json`, plus a byte-identical copy of `template.html` from `main` as `index.html`. It never edits the page, and never commits to or pushes `main`. A page change waiting on `main` therefore reaches the artifact with the next data publish.
+5. Runs `news` and, if anything changed since the last Feed summary, writes a new one (two sentences at most, facts from the change list only) and applies it.
+6. Runs `finish`, and publishes to the Model Watch artifact only if `finish` says to: `models.json`, a byte-identical copy of `template.html` from `main` as `index.html`, and the files in `logos/`. It never edits the page, and never commits to or pushes `main`. A page change waiting on `main` therefore reaches the artifact with the next data publish.
 
 In a week with nothing new, the model's whole job is to run three commands.
 
@@ -129,7 +133,7 @@ The task's full prompt lives in the task itself; edit it there, not here.
 | File | Branch | Trigger | What it does |
 |---|---|---|---|
 | `.github/workflows/tests.yml` | main | Every push and pull request to `main` | Runs the tests and validates the real data |
-| `.github/workflows/pages.yml` | main | A change to `template.html`, a request from the two workflows below, or by hand | Publishes the page and the data to GitHub Pages |
+| `.github/workflows/pages.yml` | main | A change to `template.html` or `logos/`, a request from the two workflows below, or by hand | Publishes the page and the data to GitHub Pages |
 | `.github/workflows/update-data.yml` | main | By hand (a daily schedule is written but commented out) | The scripted part of a data update, with no model: `weekly`, then `finish`, then a request to republish |
 | `.github/workflows/publish-on-data.yml` | site | A push to `site` that changes `models.json` | Asks `pages.yml` to republish, so a push by the Claude task reaches GitHub Pages |
 
