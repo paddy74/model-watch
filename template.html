@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%236b2d5c%22%2F%3E%3Cpath%20d%3D%22M13%2020H30M13%2036H51M13%2051H51%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.5%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2220%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2236%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2251%22%20r%3D%226%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2220%22%20r%3D%228.5%22%20fill%3D%22%23f0a35a%22%2F%3E%3C%2Fsvg%3E">
 <title>Model Watch</title>
 <meta name="claude:search" content="Model Watch is a tracker of current language models from OpenAI, Anthropic, Google, xAI, DeepSeek, Meta, Mistral and Microsoft. Browse model cards, see what changed since your last visit, read how each provider's apps and coding tools differ, browse the multi-model coding tools and cloud platforms that run them, and compare two models or two providers side by side. A clean reference page with cards, filters and a comparison table.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap">
 <style>
 /* Layout idea: a reference binder. Sticky tab bar, one column on phones, card grid on wide screens. */
-:root{--bg:#f3f1f4;--surface:#fff;--ink:#1d1722;--muted:#645c6b;--line:#ddd7e0;--accent:#6b2d5c;--fresh:#a34a06;--fresh-bg:#fdf0dc;--warn:#b3261e;--good:#0f7a4d;--good-bg:#e3f4ea;
+:root{--bg:#f3f1f4;--surface:#fff;--ink:#1d1722;--muted:#645c6b;--line:#ddd7e0;--accent:#6b2d5c;--fresh:#a34a06;--fresh-bg:#fdf0dc;--warn:#b3261e;--good:#0f7a4d;--good-bg:#e3f4ea;--logo-hi:#f0a35a;
 --sans:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Source Serif 4",Georgia,"Times New Roman",serif;--code:ui-monospace,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527;--logo-hi:#a34a06}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151217;--surface:#1f1a22;--ink:#ece6ee;--muted:#a59dab;--line:#372f3c;--accent:#d896c8;--fresh:#f0a35a;--fresh-bg:#3a2a18;--warn:#f08a80;--good:#62d19c;--good-bg:#173527;--logo-hi:#a34a06}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -31,7 +32,7 @@ button,select,input{font:inherit;color:inherit}
 <style>
 header{padding:18px 16px 0;display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.logo{width:36px;height:36px;flex:none}
+.logo{width:40px;height:40px;flex:none}
 header h1{font-size:25px;line-height:1.1}
 header p{margin:2px 0 0;color:var(--muted);font-size:13px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:12px}
@@ -42,15 +43,12 @@ nav .count{background:var(--fresh);color:var(--surface);border-radius:9px;paddin
 </style>
 <header class="wrap">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" role="img" aria-label="Model Watch logo">
-      <rect width="32" height="32" rx="8" fill="var(--accent)"/>
-      <g fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round">
-        <circle cx="16" cy="16" r="10" opacity=".4"/>
-        <circle cx="16" cy="16" r="5" opacity=".75"/>
-        <path d="M16 16 22.6 8.5"/>
-      </g>
-      <circle cx="16" cy="16" r="1.7" fill="var(--surface)"/>
-      <circle cx="22.4" cy="20.6" r="2.5" fill="var(--fresh)" stroke="var(--accent)" stroke-width="1"/>
+    <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Model Watch logo">
+      <rect width="64" height="64" rx="15" fill="var(--accent)"/>
+      <path d="M13 21H27M13 36.5H51M13 52H51" fill="none" stroke="var(--surface)" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+      <g fill="var(--surface)"><circle cx="18" cy="21" r="4.6"/><circle cx="17" cy="36.5" r="4.6"/><circle cx="28" cy="36.5" r="4.6"/><circle cx="40" cy="52" r="4.6"/></g>
+      <circle cx="44" cy="21" r="5.6" fill="var(--logo-hi)"/>
+      <path d="M33 15V12.5a2.5 2.5 0 0 1 2.5 -2.5H38M50 10H52.5a2.5 2.5 0 0 1 2.5 2.5V15M55 27V29.5a2.5 2.5 0 0 1 -2.5 2.5H50M38 32H35.5a2.5 2.5 0 0 1 -2.5 -2.5V27" fill="none" stroke="var(--surface)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <div><h1>Model Watch</h1><p id="stamp">Loading model data…</p></div>
   </div>
