@@ -78,6 +78,13 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["catalog_cursor"], 200)
         self.assertEqual(tracker.check(data, catalog, date="2026-02-01"), [])
 
+    def test_a_provider_with_pages_to_watch_is_reviewed_even_if_not_primary(self):
+        data = copy.deepcopy(BASE)
+        data["providers"][0].update({"primary": False, "watch": ["https://example.com/pricing"]})
+        self.assertIn(data["providers"][0]["id"], [t["id"] for t in tracker.review_targets(data)])
+        data["providers"][0].pop("watch")
+        self.assertNotIn(data["providers"][0]["id"], [t["id"] for t in tracker.review_targets(data)])
+
     def test_family_links_must_point_at_tracked_models(self):
         data = copy.deepcopy(BASE)
         tracker.apply_patch(data, {"models": [{"id": "acme-one", "based_on": "acme-ghost", "replaces": "acme-one"}]})

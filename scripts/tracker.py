@@ -358,9 +358,10 @@ def fetch_page(url):
 
 
 def review_targets(data):
-    """The entries a model would otherwise have to re-read: the main providers and every tool."""
+    """The entries a model would otherwise have to re-read: the main providers, any other provider that
+    names pages to watch, and every tool."""
     for p in data["providers"]:
-        if p.get("primary"):
+        if p.get("primary") or p.get("watch"):
             urls = p.get("watch") or [h["source"] for h in p.get("harnesses", []) if h.get("source")]
             yield {"id": p["id"], "group": "providers", "names": [p.get("watch_name") or p["name"]], "urls": urls}
     for t in data.get("tools", []):
@@ -410,6 +411,9 @@ def run_review(data):
         focus = re.findall(r"\$[\d.]+", " ".join(d["reasons"]))
         d["pages_text"] = {url: extract(raw[url], focus) for url in d["urls"] if url in raw}
         d["current"] = {k: v for k, v in entries[d["id"]].items() if k not in ("catalog_prefixes", "watch", "watch_name")}
+        if d["group"] == "providers":  # prices the catalog sync cannot keep current, so a page change is the only signal
+            d["uncatalogued_models"] = [{k: m.get(k) for k in ("id", "name", "price_in", "price_out", "price_cached_in")}
+                                        for m in data["models"] if m["provider"] == d["id"] and not m.get("openrouter_id")]
     save(due, REVIEW)
     save({k: now[k] for k in waiting}, REVIEW_NEXT)
     return due
