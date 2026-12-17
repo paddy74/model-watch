@@ -145,3 +145,9 @@ The Claude scheduled task and `update-data.yml` can both run. Neither can lose t
 ## Open decisions
 
 - Whether to add more providers (for example Alibaba Qwen). Add a provider entry with its catalog prefix and the check picks up its models.
+
+## License
+
+- Code on `main`: MIT. See `LICENSE`.
+- Data on `site` (`models.json`): Creative Commons Attribution 4.0 International. See `LICENSE` on that branch.
+- Bundled icons, fonts and provider trademarks: see `THIRD-PARTY-NOTICES.md`.
