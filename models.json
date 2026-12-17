@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13",
+ "updated": "2026-12-16",
  "catalog_cursor": 1796996550,
  "providers": [
   {
@@ -323,7 +323,12 @@
      "source": "https://labs.ai.azure.com/innovations/mai-thinking-1/",
      "note": "Azure's model platform. Carries MAI-Thinking-1, and MAI Code 2 Flash in limited preview; see its card on the Tools tab, under Cloud platforms."
     }
-   ]
+   ],
+   "watch": [
+    "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+    "https://microsoft.ai/models/mai-code-1-flash/"
+   ],
+   "watch_name": "MAI Code 2"
   }
  ],
  "models": [
@@ -335,8 +340,8 @@
    "openrouter_id": "openai/gpt-6.2-astra",
    "status": "current",
    "released": "2026-11-17",
-   "tier": "balanced",
-   "best_for": "Existing work built on the previous flagship; GPT-6.3 Astra replaces it at the same price.",
+   "tier": "flagship",
+   "best_for": "Work already built on it. GPT-6.3 Astra replaces it at the same price.",
    "notes": "Frontier tier, 20 percent cheaper per token than GPT-6 Astra from September. Release date comes from third-party coverage.",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
@@ -356,7 +361,7 @@
     "https://learn.chatgpt.com/docs/models"
    ],
    "first_seen": "2026-11-17",
-   "updated": "2026-12-13",
+   "updated": "2026-12-16",
    "line": "Astra"
   },
   {
@@ -1164,10 +1169,11 @@
    "tier": "flagship",
    "best_for": "Complex reasoning, agentic coding, frontend and professional work",
    "notes": "Built for the hardest work. Developer docs recommend it for complex reasoning and coding; a balanced sibling suits cost-intelligence trade-offs and a lighter sibling suits high-volume, cost-sensitive work. Reasoning effort is adjustable from low to max.",
-   "access": "ChatGPT on Plus, with expanded access on Pro; not on Free or Go. Also on the developer platform.",
+   "access": "ChatGPT and Codex on Plus, Pro, Business, Edu and Enterprise, with about three times the included usage of GPT-6.2 Astra; also on the developer platform.",
    "sources": [
     "https://chatgpt.com/pricing",
-    "https://developers.openai.com/api/docs/models"
+    "https://developers.openai.com/api/docs/models",
+    "https://qz.com/openai-gpt-6-3-astra-launch-backlash-121126"
    ],
    "provider": "openai",
    "name": "GPT-6.3 Astra",
@@ -1188,7 +1194,7 @@
    "id": "openai-gpt-6-3-astra",
    "status": "current",
    "first_seen": "2026-12-11",
-   "updated": "2026-12-13",
+   "updated": "2026-12-16",
    "api_id": "gpt-6.3-astra",
    "line": "Astra",
    "replaces": "openai-gpt-6-2-astra"
@@ -1201,7 +1207,7 @@
    "released": "2026-11-17",
    "tier": "flagship",
    "best_for": "Everyday enterprise coding in GitHub Copilot at a fraction of flagship prices.",
-   "notes": "Microsoft claims 96% of Claude Opus 5.5's coding quality at 5% of the cost, on benchmarks it chose and at the promotional price. Prices double on 2027-05-17. Microsoft says it is not yet tuned for harder problems.",
+   "notes": "Microsoft claims 96% of Claude Opus 5.5's coding quality at 5% of the cost, on benchmarks it chose and at the promotional price. Prices double on 2027-05-17. Microsoft says it is not yet tuned for harder problems. Context and reply sizes come from third-party reports; Microsoft's own pages do not state them.",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
    "price_in": 0.5,
@@ -1222,7 +1228,7 @@
     "https://tbreak.com/microsoft-mai-code-2-enterprise-coding-models/"
    ],
    "first_seen": "2026-12-12",
-   "updated": "2026-12-13",
+   "updated": "2026-12-16",
    "line": "Code",
    "based_on": "microsoft-mai-thinking-1",
    "relation": "Built on"
@@ -1235,7 +1241,7 @@
    "released": "2026-11-17",
    "tier": "fast",
    "best_for": "High-volume routine coding: explanations, targeted edits, quick fixes.",
-   "notes": "Among the cheapest current coding models. Prices double on 2027-05-17. Replaces MAI-Code-1.1-Flash for most uses.",
+   "notes": "Among the cheapest current coding models. Prices double on 2027-05-17. Replaces MAI-Code-1.1-Flash for most uses. Context and reply sizes come from third-party reports; Microsoft's own pages do not state them.",
    "context_tokens": 1050000,
    "max_output_tokens": 128000,
    "price_in": 0.05,
@@ -1255,7 +1261,7 @@
     "https://www.eesel.ai/blog/mai-code-2"
    ],
    "first_seen": "2026-12-12",
-   "updated": "2026-12-13",
+   "updated": "2026-12-16",
    "line": "Code Flash",
    "based_on": "microsoft-mai-thinking-1",
    "relation": "Built on"
@@ -1812,5 +1818,6 @@
   "text": "OpenAI released GPT-6.3 Astra at the same price as the model it replaces. Microsoft joins the tracker with three MAI models.",
   "date": "2026-12-13",
   "covers": 23
- }
+ },
+ "catalog_cursor_next": 1797376078
 }
