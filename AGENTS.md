@@ -7,6 +7,7 @@ Read `README.md` first. The short version:
 - **If you change `template.html`, publish it in the same session:** run the tests, commit, then run `bundle FOLDER` and publish the files it lists to that artifact. Do not wait for the scheduled task: it republishes the page from `main` unchanged, but only in a week when the data changed.
 - Do not edit `models.json` by hand. Use `python3 scripts/tracker.py apply PATCH`, which stamps dates and change log lines.
 - Never push to `main`, tag, or open a pull request unless the owner asks. The scheduled task pushes only to `site`.
+- Commit messages follow Conventional Commits (https://www.conventionalcommits.org/en/v1.0.0/): short, imperative, with a minimal body. `finish` writes the data commits in that form.
 - Spell out all acronyms in files and messages for the owner.
 - Preview locally with `python3 scripts/tracker.py bundle`, then serve the `preview/` folder as it prints. To publish, use `bundle FOLDER` and publish every file it lists; never assemble the files by hand.
 - Script first: anything a script can decide stays in `scripts/tracker.py`. A model is used only for card text and for reading pages the script flagged.

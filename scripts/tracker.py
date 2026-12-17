@@ -441,7 +441,7 @@ def finish(name, email):
     run("git", "config", "user.name", name)
     run("git", "config", "user.email", email)
     run("git", "add", "models.json", *(["fingerprints.json"] if FINGERPRINTS.exists() else []))
-    commit = run("git", "commit", "-m", f"Update model data {today()}" if what == "data changed" else f"Update review fingerprints {today()}")
+    commit = run("git", "commit", "-m", f"chore(data): update model data {today()}" if what == "data changed" else f"chore(data): update review fingerprints {today()}")
     if commit.returncode:
         sys.exit("RESULT commit failed\n" + commit.stderr[-800:])
     for attempt in (1, 2):  # another writer may have pushed since this run cloned: replay our commit on top
