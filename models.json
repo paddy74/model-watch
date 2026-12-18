@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-16",
- "catalog_cursor": 1796996550,
+ "updated": "2026-12-18",
+ "catalog_cursor": 1797522689,
  "providers": [
   {
    "id": "openai",
@@ -1292,9 +1292,81 @@
    "first_seen": "2026-12-12",
    "updated": "2026-12-13",
    "line": "Thinking"
+  },
+  {
+   "openrouter_id": "mistralai/mistral-5-flash",
+   "tier": "balanced",
+   "best_for": "Reasoning, coding and agentic workloads that also take image input.",
+   "notes": "Frontier multimodal model accepting text and image input, built for reasoning, coding and agentic workloads. Supports reasoning levels low, high and max.",
+   "access": "Not yet confirmed",
+   "sources": [
+    "https://openrouter.ai/mistralai/mistral-5-flash"
+   ],
+   "line": "Mistral 5",
+   "provider": "mistral",
+   "name": "Mistral 5 Flash",
+   "released": "2026-12-17",
+   "open_weights": false,
+   "modalities": [
+    "text",
+    "image"
+   ],
+   "reasoning": "Low, high, max",
+   "context_tokens": 1048576,
+   "max_output_tokens": 262144,
+   "price_in": 0.084,
+   "price_out": 0.24,
+   "price_cached_in": 0.01,
+   "id": "mistral-mistral-5-flash",
+   "status": "current",
+   "first_seen": "2026-12-18",
+   "updated": "2026-12-18"
+  },
+  {
+   "openrouter_id": "mistralai/mistral-5-nano",
+   "tier": "fast",
+   "best_for": "Latency-sensitive reasoning, coding and agentic workloads.",
+   "notes": "Frontier multimodal model accepting text and image input, built for reasoning, coding and agentic workloads in latency-sensitive scenarios. Supports reasoning levels low, high and max.",
+   "access": "Not yet confirmed",
+   "sources": [
+    "https://openrouter.ai/mistralai/mistral-5-nano"
+   ],
+   "line": "Mistral 5",
+   "provider": "mistral",
+   "name": "Mistral 5 Nano",
+   "released": "2026-12-17",
+   "open_weights": false,
+   "modalities": [
+    "text",
+    "image"
+   ],
+   "reasoning": "Low, high, max",
+   "context_tokens": 1048576,
+   "max_output_tokens": 262144,
+   "price_in": 0.042,
+   "price_out": 0.12,
+   "price_cached_in": 0.005,
+   "id": "mistral-mistral-5-nano",
+   "status": "current",
+   "first_seen": "2026-12-18",
+   "updated": "2026-12-18"
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-18",
+   "kind": "added",
+   "model": "mistral-mistral-5-nano",
+   "provider": "mistral",
+   "text": "Mistral 5 Nano added"
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "added",
+   "model": "mistral-mistral-5-flash",
+   "provider": "mistral",
+   "text": "Mistral 5 Flash added"
+  },
   {
    "date": "2026-12-12",
    "kind": "added",
@@ -1537,7 +1609,7 @@
    "runs": "Anthropic, OpenAI, Google, DeepSeek and many others, through your own developer keys, cloud accounts or Cline credits.",
    "pricing": "The extension is free with no seat fee; you pay for model usage. ClinePass is $9.99 a month for open-weight models such as Kimi, DeepSeek, MiniMax and Qwen.",
    "strengths": "Free, open source and works with nearly any provider, with a cheap flat fee for open-weight models.",
-   "watch_outs": "Several of its engineers joined OpenAI's Codex team in January 2026. Cline said there was no acquisition and that it remains independent.",
+   "watch_outs": "Several of its engineers joined OpenAI's Codex team in January 2026. Cline said there was no acquisition and that it remains independent. Its pricing and ClinePass pages now carry the title 'cline is joining replit'; the terms are not confirmed.",
    "sources": [
     "https://cline.bot/pricing",
     "https://cline.bot/cline-pass",
@@ -1815,9 +1887,8 @@
   }
  ],
  "summary": {
-  "text": "OpenAI released GPT-6.3 Astra at the same price as the model it replaces. Microsoft joins the tracker with three MAI models.",
-  "date": "2026-12-13",
-  "covers": 23
- },
- "catalog_cursor_next": 1797376078
+  "text": "Mistral added two models, Mistral 5 Flash and Mistral 5 Nano, both accepting text and image input. Cline's website now says it is joining Replit; the terms are unconfirmed.",
+  "date": "2026-12-18",
+  "covers": 25
+ }
 }
