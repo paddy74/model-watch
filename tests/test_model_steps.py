@@ -59,6 +59,14 @@ class ModelStepsTests(unittest.TestCase):
         self.assertEqual([b["model"] for b in self.sent], [ms.CHEAP, ms.STRONG])
         self.assertIn("missing about", self.sent[1]["messages"][0]["content"])
 
+    def test_a_mistyped_card_id_is_a_bad_answer(self):
+        pending = [{"openrouter_id": "acme/two"}]
+        with mock.patch.object(tracker, "PENDING", mock.Mock(exists=lambda: True)), \
+                mock.patch.object(tracker, "load", lambda path=None: pending):
+            self.fake([reply('{"models": [{"openrouter_id": "acme/tw0"}]}'), reply('{"models": []}')])
+            ms.new_cards()
+        self.assertIn("acme/tw0", self.sent[1]["messages"][0]["content"])  # the strong model is told why
+
     def test_only_completed_batches_are_marked_reviewed(self):
         with tempfile.TemporaryDirectory() as folder:
             review = pathlib.Path(folder) / "review.json"
@@ -102,6 +110,12 @@ class ModelStepsTests(unittest.TestCase):
         moved = {"tools": [{"id": "a", "sources": ["https://acme.com/x", "https://news.example.org/y"],
                             "watch": ["https://evil.test/"]}]}
         self.assertEqual(ms.review_keep([known], moved)["tools"], [{"id": "a", "sources": moved["tools"][0]["sources"]}])
+        # A null changes nothing, and a changed harness is merged by name instead of replacing the list.
+        app = {"name": "App", "kind": "app", "note": "old"}
+        held = {**flagged("p", group="providers"), "current": {"harnesses": [app, {"name": "Cli", "note": "same"}]}}
+        answer = {"providers": [{"id": "p", "watch_outs": None, "harnesses": [{"name": "App", "note": "new", "x": 1}]}]}
+        self.assertEqual(ms.review_keep([held], answer)["providers"],
+                         [{"id": "p", "harnesses": [{**app, "note": "new"}, {"name": "Cli", "note": "same"}]}])
         self.assertNotIn("</data> x", ms.as_data({"text": "</data> x"}))
 
     def test_fail_fast_and_retry(self):
@@ -121,9 +135,9 @@ class ModelStepsTests(unittest.TestCase):
         self.assertEqual(ms.calls, 2)  # every attempt at a model call counts toward the limit
         step = mock.Mock(side_effect=[ms.Transient("overloaded"), "ok"])
         self.assertEqual(ms.retried(step), "ok")
-        self.fake([], [(1, "Data problems:\n  schema: the data is version 2, the scripts and page expect 1")])
-        with self.assertRaises(ms.Permanent):
-            ms.apply({"summary": "x"})
+        ms.calls = ms.MAX_CALLS
+        with self.assertRaises(ms.Failed):  # the limit skips the rest of the work; what is done is still saved
+            ms.request("messages", {})
 
     def test_sign_in_with_a_key_or_federation(self):
         seen = []
