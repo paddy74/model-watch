@@ -1,15 +1,12 @@
-# The scripted part of a data update, with no model involved: catalog sync, retirement marking and the
-# page review gate. New models and flagged entries are left for the Claude scheduled task, which
-# finds them again on its next run. Safe to run alongside that task: finish replays its commit on
-# top of anyone else's push.
+# The weekly data update: catalog sync, retirement marking and the page review gate (scripts), then the
+# steps that need a model (scripts/model_steps.py), then tests, commit and push to the site branch.
+# It never pushes to main. It stops before pushing anything on a setup or data contract problem.
 #
-# Runs by hand only. To run it on a schedule as well, remove the "#" from the two schedule lines.
+# Needs the MODEL_API_KEY repository secret. Runs by hand only for now.
 name: Update data
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "17 11 * * *"   # daily at 11:17 Coordinated Universal Time
 
 permissions:
   contents: write   # pushes the data to the site branch; main is never touched
@@ -22,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -33,8 +30,35 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
+      # Fail fast: the tests (which include the page and data contract), the data, and the key and models.
+      - name: Check the code, the data and the model key
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          python3 -m unittest discover tests
+          python3 scripts/tracker.py validate
+          python3 scripts/model_steps.py preflight
       - name: Sync the catalog and check the watched pages
-        run: python3 scripts/tracker.py weekly
+        run: python3 scripts/tracker.py weekly || { echo "Trying again in 60 seconds"; sleep 60; python3 scripts/tracker.py weekly; }
+      - name: Check for work that needs a model
+        id: work
+        run: python3 scripts/model_steps.py check >> "$GITHUB_OUTPUT"
+      - name: Write new model cards, review flagged entries and write the Feed summary
+        id: model
+        if: steps.work.outputs.work == 'yes'
+        continue-on-error: true
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          code=0
+          python3 scripts/model_steps.py run || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: Stop before pushing if the model steps hit a setup or contract problem
+        if: steps.model.outputs.code == '2'
+        run: |
+          echo "::error::The model steps stopped on a setup or contract problem; nothing was pushed."
+          exit 1
       - name: Test, commit and push the site branch if anything changed
         id: finish
         run: |
@@ -47,4 +71,10 @@ jobs:
         if: steps.finish.outputs.publish == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
+        run: gh workflow run pages.yml --ref main || { sleep 30; gh workflow run pages.yml --ref main; }
+      # The saved work is pushed above; this marks the run as failed so skipped items get attention.
+      - name: Fail the run if a model step failed
+        if: steps.model.outcome == 'failure'
+        run: |
+          echo "::error::Some model steps failed; the rest was saved, and the failed items are found again next week."
+          exit 1
