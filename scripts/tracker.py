@@ -11,7 +11,7 @@ Code lives on the main branch. The data file lives on the site branch, checked o
   tracker.py reviewed [ID..]    record that the listed entries (default: all in review.json) were reviewed
   tracker.py news               list the changes the Feed summary does not cover yet
   tracker.py finish NAME EMAIL  run the tests, validate, then commit and push the site branch if needed
-  tracker.py bundle [FOLDER]    build the publishable site (page, data, logos); no folder means a local preview
+  tracker.py bundle [FOLDER]    build the site for GitHub Pages (page, data, logos); no folder means a local preview
   tracker.py validate           check the data file
 """
 import copy
@@ -503,14 +503,9 @@ def require_valid(data):
 
 
 def bundle(data, folder=None):
-    """Build the publishable site: the page as index.html, the data and the logos. This is the one place that
-    says what gets published. With no folder it builds a local preview from the working files; with a folder
-    it is for publishing, so it refuses to copy a page or logo that differs from what is committed."""
+    """Build the site: the page as index.html, the data and the logos. This is the one place that says what gets
+    published; GitHub Pages builds it into a folder, and with no folder it is a local preview."""
     require_valid(data)
-    if folder:
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "template.html", "logos"], cwd=ROOT, capture_output=True, text=True).stdout
-        if dirty.strip():
-            sys.exit("BUNDLE refused: template.html or logos differ from what is committed\n" + dirty)
     out = pathlib.Path(folder) if folder else ROOT / "preview"
     shutil.rmtree(out, ignore_errors=True)
     (out / "logos").mkdir(parents=True)
