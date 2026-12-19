@@ -7,10 +7,12 @@
 #   key:         the MODEL_API_KEY repository secret
 #   federation:  the repository variables MODEL_FEDERATION_RULE_ID and MODEL_ORGANIZATION_ID, and optionally
 #                MODEL_SERVICE_ACCOUNT_ID and MODEL_WORKSPACE_ID
-# Runs by hand only for now.
+# Runs every Friday, and by hand from the Actions tab.
 name: Update data
 
 on:
+  schedule:
+    - cron: "37 13 * * 5"   # Fridays at 13:37 Coordinated Universal Time: 8:37 Eastern in winter, 9:37 in summer
   workflow_dispatch:
 
 permissions:
