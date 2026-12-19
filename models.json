@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-18",
- "catalog_cursor": 1797522689,
+ "updated": "2026-12-19",
+ "catalog_cursor": 1797646072,
  "providers": [
   {
    "id": "openai",
@@ -1350,9 +1350,87 @@
    "status": "current",
    "first_seen": "2026-12-18",
    "updated": "2026-12-18"
+  },
+  {
+   "openrouter_id": "meta/muse-glimmer-1.5",
+   "tier": "balanced",
+   "best_for": "Agentic and coding workflows running locally on one consumer graphics processing unit",
+   "notes": "Open-weight, 30 billion parameter dense multimodal model from Meta Superintelligence Labs, accepting text, images and video. Built to run locally on a single consumer graphics processing unit.",
+   "access": "Not yet confirmed",
+   "sources": [
+    "https://openrouter.ai/meta/muse-glimmer-1.5"
+   ],
+   "line": "Glimmer",
+   "provider": "meta",
+   "name": "Muse Glimmer 1.5",
+   "released": "2026-12-18",
+   "open_weights": true,
+   "modalities": [
+    "text",
+    "image",
+    "video"
+   ],
+   "reasoning": "Low, medium, high, extra high",
+   "context_tokens": 1048576,
+   "max_output_tokens": 943718,
+   "price_in": 0.3,
+   "price_out": 1.2,
+   "price_cached_in": 0.04,
+   "id": "meta-muse-glimmer-1-5",
+   "status": "current",
+   "first_seen": "2026-12-19",
+   "updated": "2026-12-19"
+  },
+  {
+   "openrouter_id": "google/gemini-helium",
+   "tier": "fast",
+   "best_for": "Fast, high-efficiency everyday coding, maintenance and focused tasks",
+   "notes": "Google's successor to Gemini Hydrogen. Accepts text, images, audio, Portable Document Format files and video, generates text, and supports reasoning, function calling and Google Search.",
+   "access": "Available on all Google plans and in Google Antigravity, and is the default model for Free, Google AI Plus and standard Google AI Pro trial accounts.",
+   "sources": [
+    "https://ai.google.dev/gemini-api/docs/pricing",
+    "https://antigravity.google/docs/models/"
+   ],
+   "line": "Helium",
+   "replaces": "google-gemini-4-hydrogen",
+   "provider": "google",
+   "name": "Gemini Helium",
+   "released": "2026-12-18",
+   "open_weights": false,
+   "modalities": [
+    "audio",
+    "file",
+    "image",
+    "text",
+    "video"
+   ],
+   "reasoning": "Minimal, low, medium, high, extra high",
+   "context_tokens": 1048576,
+   "max_output_tokens": 65536,
+   "price_in": 1.5,
+   "price_out": 7.5,
+   "price_cached_in": 0.075,
+   "id": "google-gemini-helium",
+   "status": "current",
+   "first_seen": "2026-12-19",
+   "updated": "2026-12-19"
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-19",
+   "kind": "added",
+   "model": "google-gemini-helium",
+   "provider": "google",
+   "text": "Gemini Helium added"
+  },
+  {
+   "date": "2026-12-19",
+   "kind": "added",
+   "model": "meta-muse-glimmer-1-5",
+   "provider": "meta",
+   "text": "Muse Glimmer 1.5 added"
+  },
   {
    "date": "2026-12-18",
    "kind": "added",
@@ -1564,11 +1642,13 @@
    "runs": "Almost any provider through your own developer keys, a ChatGPT or GitHub Copilot subscription, local models, or OpenCode's own services.",
    "pricing": "The tool is free. OpenCode Go is a subscription at $10 a month ($40 for Go Plus, $20 a member for teams) covering mostly open models such as GLM, Kimi, Qwen and DeepSeek, plus a few small closed ones. Pay-as-you-go credits (formerly called Zen) cover the frontier models from Anthropic, OpenAI, Google and xAI at about cost plus a card fee.",
    "strengths": "One tool across providers, and a cheap flat fee if open models are good enough for the job.",
-   "watch_outs": "It sells access, not its own models, so quality and limits depend on the model you point it at. The Go plan caps each model by dollar value. Details here come from third-party trackers, not OpenCode's own pages.",
+   "watch_outs": "It sells access, not its own models, so quality and limits depend on the model you point it at. The Go plan caps each model by dollar value. OpenCode now publishes its own price pages (opencode.ai/docs/go and opencode.ai/docs/zen), which the third-party sources below may predate.",
    "sources": [
     "https://openagents.org/agents/opencode",
     "https://caprock.dev/guides/opencode-pricing/",
-    "https://replicas.dev/resources/opencode-go-vs-zen"
+    "https://replicas.dev/resources/opencode-go-vs-zen",
+    "https://opencode.ai/docs/go/",
+    "https://opencode.ai/docs/zen/"
    ],
    "watch": [
     "https://opencode.ai/docs/go/",
@@ -1887,9 +1967,9 @@
   }
  ],
  "summary": {
-  "text": "Mistral added two models, Mistral 5 Flash and Mistral 5 Nano, both accepting text and image input. Cline's website now says it is joining Replit; the terms are unconfirmed.",
-  "date": "2026-12-18",
-  "covers": 25
+  "text": "Google added a model called Gemini Helium, and Meta added a model called Muse Glimmer 1.5.",
+  "date": "2026-12-19",
+  "covers": 27
  },
  "schema": 1
 }
