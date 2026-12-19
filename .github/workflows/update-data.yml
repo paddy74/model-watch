@@ -5,8 +5,8 @@
 # Signs in to the model provider with a key or by federation (no stored key). To switch, set the repository
 # variable MODEL_AUTH to "key" or "federation":
 #   key:         the MODEL_API_KEY repository secret
-#   federation:  the repository variables MODEL_FEDERATION_RULE_ID and MODEL_ORGANIZATION_ID, and optionally
-#                MODEL_SERVICE_ACCOUNT_ID and MODEL_WORKSPACE_ID
+#   federation:  the repository variables MODEL_FEDERATION_RULE_ID and MODEL_ORGANIZATION_ID, MODEL_WORKSPACE_ID
+#                when the federation rule covers more than one workspace, and optionally MODEL_SERVICE_ACCOUNT_ID
 # Runs every Friday, and by hand from the Actions tab.
 name: Update data
 
@@ -23,6 +23,10 @@ permissions:
 concurrency:
   group: update-data
   cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash   # adds pipefail, so a failed finish is not hidden by the tee after it
 
 jobs:
   update:
