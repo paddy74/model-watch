@@ -1,5 +1,6 @@
-# Lives on the site branch. When the data file changes here (for example after the Claude scheduled
-# task pushes), ask the Pages workflow on main to republish.
+# Lives on the site branch. When the data file changes here through a push made by hand, ask the Pages
+# workflow on main to republish. (The update workflow's own pushes do not start this; it asks for the
+# republish itself.)
 name: Republish when data changes
 
 on:
