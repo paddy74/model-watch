@@ -2,7 +2,7 @@
 """The parts of the weekly update that need a model: cards for new models, a review of flagged entries, and the
 Feed summary. Standard library only. Runs after "tracker.py weekly" and before "tracker.py finish".
 
-  model_steps.py preflight   stop early unless the key is set and both models can be reached
+  model_steps.py preflight   stop early unless the run can sign in and both models can be reached
   model_steps.py check       print work=yes or work=no, for the workflow
   model_steps.py run         do the three steps, then log token use and web searches
 
@@ -17,17 +17,25 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tracker  # noqa: E402
 
-# Everything that names the model provider. Another provider means changing this block and request().
+# Everything that names the model provider. Another provider means changing this block, sign_in() and request().
 API = "https://api.anthropic.com/v1"
 API_VERSION = "2026-10-21"
+AUDIENCE = "https://api.anthropic.com"  # the audience a federation identity token is issued for
 CHEAP, STRONG = "claude-haiku-5-5", "claude-sonnet-5-5"
 SEARCH_TOOL = "web_search_20260318"
-KEY = "MODEL_API_KEY"  # the environment variable, and the repository secret, that holds the key
+
+# How the run signs in. MODEL_AUTH picks "key" or "federation"; unset, a set key wins, otherwise federation.
+#   key:         MODEL_API_KEY (a repository secret)
+#   federation:  MODEL_FEDERATION_RULE_ID and MODEL_ORGANIZATION_ID, optionally MODEL_SERVICE_ACCOUNT_ID and
+#                MODEL_WORKSPACE_ID (repository variables, not secrets). The identity token comes from GitHub
+#                Actions (the job needs "id-token: write"), or elsewhere from the file named in MODEL_IDENTITY_TOKEN_FILE.
+KEY = "MODEL_API_KEY"
 
 MAX_CALLS = 30  # model calls in one run; the cost limit
 MAX_TOKENS = 16000  # room for thinking as well as the answer
@@ -72,31 +80,78 @@ usage = {}  # model -> {"input": n, "output": n, "searches": n}
 sleep = time.sleep
 
 
-def request(path, body=None):
-    """One call to the provider's interface, with temporary failures retried."""
-    key = os.environ.get(KEY)
-    if not key:
-        raise Permanent(f"the {KEY} secret is not set")
+def http(url, body=None, headers=None, label=None):
+    """One HTTP call returning JSON, with temporary failures retried."""
+    label = label or url
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(f"{API}/{path}", data=data, headers={
-        "x-api-key": key, "anthropic-version": API_VERSION, "content-type": "application/json"})
+    req = urllib.request.Request(url, data=data, headers={"content-type": "application/json", **(headers or {})})
     for wait in (*WAITS, None):
         try:
             with urllib.request.urlopen(req, timeout=120) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}"
+            with error:
+                problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}"
             if error.code not in RETRY_CODES:
-                raise Permanent(f"{path}: {problem}") from None
+                raise Permanent(f"{label}: {problem}") from None
             after = error.headers.get("retry-after", "") if error.headers else ""
             if wait is not None and after.isdigit():
                 wait = max(wait, min(int(after), 300))
         except (OSError, ValueError) as error:  # timeouts, dropped connections, a reply cut short
             problem = repr(error)
         if wait is None:
-            raise Transient(f"{path}: {problem}")
-        print(f"{path}: {problem}; trying again in {wait} seconds", flush=True)
+            raise Transient(f"{label}: {problem}")
+        print(f"{label}: {problem}; trying again in {wait} seconds", flush=True)
         sleep(wait)
+
+
+def auth_method():
+    env = os.environ.get
+    method = env("MODEL_AUTH") or ("key" if env(KEY) else "federation")
+    if method == "key" and not env(KEY):
+        raise Permanent(f"signing in with a key, but the {KEY} secret is not set")
+    if method == "federation":
+        missing = [v for v in ("MODEL_FEDERATION_RULE_ID", "MODEL_ORGANIZATION_ID") if not env(v)]
+        if missing:
+            raise Permanent(f"no {KEY} secret, and federation is missing {' and '.join(missing)}; set one or the other")
+    if method not in ("key", "federation"):
+        raise Permanent(f"MODEL_AUTH must be key or federation, not {method}")
+    return method
+
+
+token = {"value": None, "expires": 0.0}
+
+
+def identity_token():
+    """A fresh identity token for federation: from GitHub Actions, or from a file."""
+    env = os.environ.get
+    if env("MODEL_IDENTITY_TOKEN_FILE"):
+        return pathlib.Path(env("MODEL_IDENTITY_TOKEN_FILE")).read_text().strip()
+    if not env("ACTIONS_ID_TOKEN_REQUEST_URL"):
+        raise Permanent('federation needs the "id-token: write" permission in the workflow, or MODEL_IDENTITY_TOKEN_FILE')
+    url = f"{env('ACTIONS_ID_TOKEN_REQUEST_URL')}&audience={urllib.parse.quote(AUDIENCE, safe='')}"
+    return http(url, headers={"authorization": f"bearer {env('ACTIONS_ID_TOKEN_REQUEST_TOKEN')}"},
+                label="GitHub identity token")["value"]
+
+
+def sign_in():
+    """The headers that sign a request in. A federation token is exchanged once and renewed before it expires."""
+    if auth_method() == "key":
+        return {"x-api-key": os.environ[KEY]}
+    if not token["value"] or time.time() > token["expires"] - 120:
+        env = os.environ.get
+        body = {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": identity_token(),
+                "federation_rule_id": env("MODEL_FEDERATION_RULE_ID"), "organization_id": env("MODEL_ORGANIZATION_ID")}
+        body.update({field: env(name) for field, name in (("service_account_id", "MODEL_SERVICE_ACCOUNT_ID"),
+                                                          ("workspace_id", "MODEL_WORKSPACE_ID")) if env(name)})
+        reply = http(f"{API}/oauth/token", body, label="token exchange")
+        token.update(value=reply["access_token"], expires=time.time() + reply.get("expires_in", 600))
+    return {"authorization": f"Bearer {token['value']}"}
+
+
+def request(path, body=None):
+    """One call to the provider's interface, signed in, with temporary failures retried."""
+    return http(f"{API}/{path}", body, {"anthropic-version": API_VERSION, **sign_in()}, label=path)
 
 
 def ask(model, prompt, effort="low", tools=None):
@@ -262,6 +317,7 @@ def feed_summary():
 def preflight():
     for model in (CHEAP, STRONG):
         request(f"models/{model}")
+    return auth_method()
 
 
 def has_work():
@@ -302,8 +358,9 @@ def main(argv):
         return 2
     try:
         if command == "preflight":
-            preflight()
-            print(f"Preflight passed: the key works and {CHEAP} and {STRONG} are available")
+            method = preflight()
+            print(f"Preflight passed: signed in with {'the key' if method == 'key' else 'federation'}; "
+                  f"{CHEAP} and {STRONG} are available")
             return 0
         failures = run()
     except (Permanent, Transient) as problem:

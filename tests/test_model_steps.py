@@ -27,7 +27,11 @@ class ModelStepsTests(unittest.TestCase):
     def setUp(self):
         ms.calls = 0
         ms.usage.clear()
-        for patcher in (mock.patch.dict(os.environ, {ms.KEY: "test"}), mock.patch.object(ms, "sleep", lambda s: None)):
+        ms.token.update(value=None, expires=0.0)
+        # Drop any real sign-in settings (the workflow sets them), so the tests never reach the provider.
+        offline = {k: v for k, v in os.environ.items() if not k.startswith(("MODEL_", "ACTIONS_ID_TOKEN_"))}
+        for patcher in (mock.patch.dict(os.environ, {**offline, ms.KEY: "test"}, clear=True),
+                        mock.patch.object(ms, "sleep", lambda s: None)):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.sent, self.commands = [], []
@@ -94,7 +98,8 @@ class ModelStepsTests(unittest.TestCase):
 
     def test_fail_fast_and_retry(self):
         with mock.patch.dict(os.environ, {ms.KEY: ""}):
-            self.assertEqual(ms.main(["", "preflight"]), 2)  # a missing key stops the run at once
+            with self.assertRaises(ms.Permanent):  # no way to sign in stops the run at once (exit 2)
+                ms.preflight()
 
         def http(code):
             return urllib.error.HTTPError("https://x", code, "error", {}, io.BytesIO(b"{}"))
@@ -108,6 +113,35 @@ class ModelStepsTests(unittest.TestCase):
         self.fake([], [(1, "Data problems:\n  schema: the data is version 2, the scripts and page expect 1")])
         with self.assertRaises(ms.Permanent):
             ms.apply({"summary": "x"})
+
+    def test_sign_in_with_a_key_or_federation(self):
+        seen = []
+
+        def urlopen(req, timeout):
+            seen.append(req)
+            url = req.full_url
+            answer = {"value": "github-jwt"} if "github" in url else (
+                {"access_token": "access-1", "expires_in": 600} if url.endswith("/oauth/token") else {"id": "m"})
+            return io.BytesIO(json.dumps(answer).encode())
+        federation = {"MODEL_AUTH": "", ms.KEY: "", "MODEL_FEDERATION_RULE_ID": "fdrl_1", "MODEL_ORGANIZATION_ID": "org-1",
+                      "ACTIONS_ID_TOKEN_REQUEST_URL": "https://github.example/token?api-version=2",
+                      "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "runner"}
+        with mock.patch.dict(os.environ, federation), mock.patch("urllib.request.urlopen", urlopen):
+            self.assertEqual(ms.preflight(), "federation")
+        github, exchange, first, second = seen  # one exchange serves both calls
+        self.assertIn("audience=https%3A%2F%2Fapi.anthropic.com", github.full_url)
+        self.assertEqual(json.loads(exchange.data)["assertion"], "github-jwt")
+        self.assertEqual(json.loads(exchange.data)["federation_rule_id"], "fdrl_1")
+        self.assertEqual((first.get_header("Authorization"), first.get_header("X-api-key")), ("Bearer access-1", None))
+        seen.clear()
+        with mock.patch.dict(os.environ, {**federation, "MODEL_AUTH": "key", ms.KEY: "k"}), \
+                mock.patch("urllib.request.urlopen", urlopen):
+            self.assertEqual(ms.preflight(), "key")  # switching is one variable
+        self.assertEqual([r.get_header("X-api-key") for r in seen], ["k", "k"])
+        with mock.patch.dict(os.environ, {**federation, "ACTIONS_ID_TOKEN_REQUEST_URL": ""}):
+            ms.token.update(value=None)
+            with self.assertRaises(ms.Permanent):  # federation without the id-token permission fails fast
+                ms.preflight()
 
     def test_web_search_only_for_entries_that_need_it(self):
         self.fake([reply("", stop="pause_turn", searches=1), reply("{}"), reply("{}")])
