@@ -27,7 +27,7 @@ The update workflow only ever pushes to `site`, so `main` can stay protected.
 | `scripts/tracker.py` | main | Commands: `weekly`, `apply`, `reviewed`, `news`, `finish`, `bundle`, `validate`. Also holds the data contract (`FIELDS`, `SCHEMA`) |
 | `scripts/model_steps.py` | main | The steps that need a model: new model cards, flagged entries, the Feed summary. Holds the prompts and everything that names the model provider |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
-| `tests/` | main | Twenty-two offline tests on sample data; one more validates the real data when `site/` is present |
+| `tests/` | main | Twenty-three offline tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -138,7 +138,7 @@ Every step is safe to repeat. The page review flags the same entries until `revi
 | `MODEL_AUTH` | Needs |
 |---|---|
 | `key` | The repository secret `MODEL_API_KEY`: a service account key scoped to one workspace |
-| `federation` | Repository variables (not secrets) `MODEL_FEDERATION_RULE_ID`, `MODEL_ORGANIZATION_ID`, and optionally `MODEL_SERVICE_ACCOUNT_ID` and `MODEL_WORKSPACE_ID`, from the Claude Console's Workload identity page. The rule accepts this repository's `main` branch, any event, with the audience `https://api.anthropic.com`. No key is stored |
+| `federation` | Repository variables (not secrets) `MODEL_FEDERATION_RULE_ID`, `MODEL_ORGANIZATION_ID`, `MODEL_WORKSPACE_ID` when the rule covers more than one workspace, and optionally `MODEL_SERVICE_ACCOUNT_ID`, from the Claude Console's Workload identity page. The rule accepts this repository's `main` branch, any event, with the audience `https://api.anthropic.com`. No key is stored |
 
 Web search must be allowed for the organization in the Claude Console; without it, flagged entries are reviewed from the page text alone.
 

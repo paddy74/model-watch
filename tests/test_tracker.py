@@ -4,6 +4,7 @@ import pathlib
 import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import tracker  # noqa: E402
@@ -133,6 +134,10 @@ class TrackerTests(unittest.TestCase):
         self.assertNotIn("description", card)
         self.assertNotIn("context", card)
         self.assertEqual(tracker.validate(data), [])
+        again = {"models": [{"openrouter_id": "acme/two.5", "tier": "flagship", "best_for": "other"}]}
+        with mock.patch("sys.stderr"):  # the id is taken: skipped with a warning, not overwritten
+            tracker.apply_patch(data, again, date="2026-02-03", pending=pending)
+        self.assertEqual((len(data["models"]), data["models"][1]["tier"]), (2, "fast"))
 
     def test_check_marks_retirement(self):
         data = copy.deepcopy(BASE)
@@ -141,6 +146,18 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(len(data["changelog"]), 1)
         tracker.check(data, [{**entry("acme/one", 50), "expiration_date": "2026-03-01"}], date="2026-02-02")
         self.assertEqual(len(data["changelog"]), 1)
+        live = copy.deepcopy(BASE)
+        tracker.check(live, [entry("other/thing", 50)], date="2026-02-03")
+        self.assertIn("catalog_missing", live["models"][0])
+        tracker.check(live, [entry("acme/one", 50)], date="2026-02-04")  # listed again
+        self.assertNotIn("catalog_missing", live["models"][0])
+
+    def test_bundle_only_replaces_a_build_folder(self):
+        with mock.patch.object(tracker, "shutil") as files:  # nothing is deleted or copied, whatever happens
+            for folder in (tracker.ROOT, tracker.SITE, tracker.ROOT / "tests", tracker.ROOT.parent / "elsewhere"):
+                with self.assertRaises(SystemExit):
+                    tracker.bundle(copy.deepcopy(BASE), folder)
+            files.rmtree.assert_not_called()
 
     def test_review_flags_only_real_changes(self):
         data = {"providers": [], "tools": [{"id": "wrench", "name": "Wrench (formerly Spanner)", "sources": ["https://w.example/pricing"]}]}
