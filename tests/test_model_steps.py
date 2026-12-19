@@ -26,6 +26,7 @@ def flagged(eid, reason="prices changed (new: $12; gone: $10) (https://w.example
 class ModelStepsTests(unittest.TestCase):
     def setUp(self):
         ms.calls = 0
+        ms.found.clear()
         ms.usage.clear()
         ms.token.update(value=None, expires=0.0)
         # Drop any real sign-in settings (the workflow sets them), so the tests never reach the provider.
@@ -95,6 +96,13 @@ class ModelStepsTests(unittest.TestCase):
         self.assertTrue(ms.CARD_FIELDS <= tracker.FIELDS["models"])  # the helpers' fields stay in the contract
         for group, fields in ms.REVIEW_FIELDS.items():
             self.assertTrue(set(fields) <= tracker.FIELDS[group], group)
+        # Addresses only on sites the entry already uses or a search returned; page text cannot close <data>.
+        known = {**flagged("a"), "urls": ["https://docs.acme.com/plans"]}
+        ms.found.add("https://news.example.org/post")
+        moved = {"tools": [{"id": "a", "sources": ["https://acme.com/x", "https://news.example.org/y"],
+                            "watch": ["https://evil.test/"]}]}
+        self.assertEqual(ms.review_keep([known], moved)["tools"], [{"id": "a", "sources": moved["tools"][0]["sources"]}])
+        self.assertNotIn("</data> x", ms.as_data({"text": "</data> x"}))
 
     def test_fail_fast_and_retry(self):
         with mock.patch.dict(os.environ, {ms.KEY: ""}):
@@ -108,6 +116,9 @@ class ModelStepsTests(unittest.TestCase):
                 ms.request("models/x")
         with mock.patch("urllib.request.urlopen", side_effect=[http(503), io.BytesIO(b'{"id": "x"}')]):
             self.assertEqual(ms.request("models/x"), {"id": "x"})
+        with mock.patch("urllib.request.urlopen", side_effect=[http(529), io.BytesIO(b'{}')]):
+            ms.request("messages", {})
+        self.assertEqual(ms.calls, 2)  # every attempt at a model call counts toward the limit
         step = mock.Mock(side_effect=[ms.Transient("overloaded"), "ok"])
         self.assertEqual(ms.retried(step), "ok")
         self.fake([], [(1, "Data problems:\n  schema: the data is version 2, the scripts and page expect 1")])
