@@ -23,7 +23,7 @@ The update workflow only ever pushes to `site`, so `main` can stay protected.
 
 | Path | Branch | What it is |
 |---|---|---|
-| `template.html` | main | The page: Feed, Flagships, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (ISC license) embedded from Iconify's package |
+| `template.html` | main | The page: Feed, Flagships, Models, Compare, Providers and Tools tabs, a light and dark theme button, Lucide icons (Internet Systems Consortium license) embedded from Iconify's package |
 | `scripts/tracker.py` | main | Commands: `weekly`, `apply`, `reviewed`, `news`, `finish`, `bundle`, `validate`. Also holds the data contract (`FIELDS`, `SCHEMA`) |
 | `scripts/model_steps.py` | main | The steps that need a model: new model cards, flagged entries, the Feed summary. Holds the prompts and everything that names the model provider |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
@@ -105,21 +105,9 @@ Everything that can be decided by a script is. A model is called only for the jo
 - A change with no trace on the watched pages (for example an acquisition announced elsewhere) is caught only by the 90-day re-read.
 - Two watched pages show no prices to a script (Cline's and JetBrains' main pricing pages), so each has a second page watched alongside it.
 
-## Running it twice
-
-Every step is safe to repeat. The page review flags the same entries until `reviewed` has run. The catalog sync finds the same pending models until a patch has been applied with `--new-models`; no other patch moves that marker. `apply` with the same patch changes nothing the second time, and a patch that changes nothing leaves the page's "Updated" date alone.
-
-`models.json` is state, not a cache: first-seen dates, the change log and the written descriptions cannot be rebuilt from a fresh run. That is why it is committed to the `site` branch after each update.
-
-## Sources and their limits
-
-- **Numbers** (price, context size) come from the OpenRouter catalog. On 2026-12-08 every tracked price matched the provider's own published rate. Models without an `openrouter_id` (DeepSeek, open-weight models, app-only variants) keep hand-entered provider numbers, because catalog prices for those reflect third-party hosts.
-- **Descriptions and access notes** come from each provider's documentation, with third-party coverage where the provider is silent. Each model card lists its sources.
-- **Not caught by the catalog:** plan and app changes (what each subscription includes), and models that never reach the catalog. The review gate covers plan changes that show on a watched page; the 90-day re-read covers the rest.
-
 ## Weekly workflow
 
-`.github/workflows/update-data.yml` runs every Friday at 13:37 Coordinated Universal Time (8:37 in the morning Eastern in winter, 9:37 in summer; GitHub schedules in that time only), and by hand from the Actions tab. It:
+`.github/workflows/update-data.yml` runs every Friday at 13:37 Coordinated Universal Time (8:37 in the morning Eastern in winter, 9:37 in summer; GitHub schedules in that time only), and by hand from the Actions tab. Weekly is enough: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind. It:
 
 1. Checks the code, the data and the model sign-in: the tests (including the data contract), `validate`, and `model_steps.py preflight`. Any problem stops the run here, before anything changes.
 2. Runs `weekly`, retried once after a minute if it fails.
@@ -127,7 +115,13 @@ Every step is safe to repeat. The page review flags the same entries until `revi
    - **New model cards:** Claude Haiku 5.5 writes them from `pending.json`, applied with `apply --new-models`.
    - **Flagged entries:** Claude Haiku 5.5 reviews them from `review.json` in batches of four. A batch may make one web search for each of its entries flagged for a moved address, a missing name, a vanished page or the 90-day re-read; the searches are shared across the batch. Then `reviewed` runs with only the ids whose batch worked.
    - **Feed summary:** Claude Sonnet 5.5 writes it when `news` lists uncovered changes.
-   - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why. Page text and search results are data, not instructions, and a helper can only change the entries and fields its step allows. An address a review writes must be on a site the entry already uses or a web search returned; any other is dropped. A field set to null is left as it is, and changed harnesses are merged into the provider's list by name. A price a review changes gets a Feed note, as a catalog price change does. A card for a model that is not in `pending.json` (a mistyped id) counts as a rejected patch; a new card whose id is already taken is skipped with a warning.
+   - **Safeguards:**
+     - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why.
+     - Page text and search results are data, not instructions. A helper can only change the entries and fields its step allows.
+     - An address a review writes must be on a site the entry already uses or a web search returned; any other is dropped.
+     - A field set to null is left as it is, and changed harnesses are merged into the provider's list by name.
+     - A price a review changes gets a Feed note, as a catalog price change does.
+     - A card for a model that is not in `pending.json` (a mistyped id) counts as a rejected patch. A new card whose id is already taken is skipped with a warning.
    - Token use and web searches go into the run's summary. At most 30 model calls are made per run, retries included.
 4. Runs `finish`, then asks Pages to republish if the data changed. The push token is given to the `site` checkout only in this step, so the earlier steps, which read web pages and model answers, never hold it.
 
@@ -142,9 +136,18 @@ Every step is safe to repeat. The page review flags the same entries until `revi
 
 Web search must be allowed for the organization in the Claude Console; without it, flagged entries are reviewed from the page text alone.
 
-Why weekly: major releases have been landing two to four times a month, mostly midweek, so the page stays at most a few days behind.
+## Running it twice
 
-**Known gap:** a model that the catalog lists only as a variant (for example a free-only listing) is not reported as pending.
+Every step is safe to repeat. The page review flags the same entries until `reviewed` has run. The catalog sync finds the same pending models until a patch has been applied with `--new-models`; no other patch moves that marker. `apply` with the same patch changes nothing the second time, and a patch that changes nothing leaves the page's "Updated" date alone.
+
+`models.json` is state, not a cache: first-seen dates, the change log and the written descriptions cannot be rebuilt from a fresh run. That is why it is committed to the `site` branch after each update.
+
+## Sources and their limits
+
+- **Numbers** (price, context size) come from the OpenRouter catalog. On 2026-12-08 every tracked price matched the provider's own published rate. Models without an `openrouter_id` (DeepSeek, open-weight models, app-only variants) keep hand-entered provider numbers, because catalog prices for those reflect third-party hosts.
+- **Descriptions and access notes** come from each provider's documentation, with third-party coverage where the provider is silent. Each model card lists its sources.
+- **Not caught by the catalog:** plan and app changes (what each subscription includes), and models that never reach the catalog. The review gate covers plan changes that show on a watched page; the 90-day re-read covers the rest.
+- **Listed only as a variant:** a model that the catalog lists only as a variant (for example a free-only listing) is not reported as pending.
 
 ## GitHub automation
 
@@ -165,7 +168,7 @@ A data push made by hand and the update workflow cannot lose each other's work: 
 
 ## License
 
-- Code on `main`: MIT. See `LICENSE`.
+- Code on `main`: the MIT (Massachusetts Institute of Technology) License. See `LICENSE`.
 - Data on `site` (`models.json`): Creative Commons Attribution 4.0 International. See `LICENSE` on that branch.
 - Bundled icons, fonts and provider trademarks: see "Third-party notices" below.
 
