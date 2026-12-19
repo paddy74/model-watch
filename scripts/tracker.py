@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,7 +35,7 @@ PENDING = ROOT / "pending.json"
 FINGERPRINTS = SITE / "fingerprints.json"   # what each watched page looked like at its last review
 REVIEW = ROOT / "review.json"               # entries that need a model's attention (read by the helper)
 REVIEW_NEXT = ROOT / "review-state.json"    # their new fingerprints, held back until "reviewed" is run
-SUMMARY_LIMIT = 260  # characters in the Feed summary
+SUMMARY_LIMIT = 240  # characters in the Feed summary
 STALE_DAYS = 90  # even an unchanged entry is re-read this often
 PAGE_LIMIT = 30_000_000  # bytes read from one page; Google's cloud price page is about 16.5 million
 CATALOG_URL = "https://openrouter.ai/api/v1/models"
@@ -140,6 +141,9 @@ def apply_patch(data, patch, date=None, pending=None):
         draft = drafts.get(new.get("openrouter_id"))
         if draft and "id" not in new:  # a new card: the patch supplies the text, the catalog the rest
             slug = re.sub(r"[^a-z0-9]+", "-", draft["openrouter_id"].split("/", 1)[1].lower()).strip("-")
+            if f"{draft['provider']}-{slug}" in models:  # never overwrite a card already there
+                print(f"skipped {draft['openrouter_id']}: the id {draft['provider']}-{slug} is taken", file=sys.stderr)
+                continue
             new.update({k: v for k, v in draft.items() if k not in ("description", "context", "siblings") and k not in new})
             new["name"] = new["name"].split(": ")[-1]  # the catalog writes "Provider: Model"
             new.setdefault("id", f"{draft['provider']}-{slug}")
@@ -225,6 +229,8 @@ def check(data, catalog, date=None):
         if not cid:
             continue
         c = by_id.get(cid)
+        if c is not None:
+            m.pop("catalog_missing", None)  # listed again
         if c is None:
             if m["status"] != "deprecated" and not m.get("catalog_missing"):
                 m["catalog_missing"] = date
@@ -481,16 +487,25 @@ def finish(name, email):
         sys.exit("RESULT commit failed\n" + commit.stderr[-800:])
     for attempt in (1, 2):  # another writer may have pushed since this run cloned: replay our commit on top
         pull = run("git", "pull", "--rebase", "origin", "site")
-        if pull.returncode:
+        said = pull.stdout + pull.stderr
+        if pull.returncode and ("CONFLICT" in said or "could not apply" in said):
             run("git", "rebase", "--abort")
             sys.exit("RESULT another update changed the same lines; nothing pushed. "
-                     "The next run starts from the newer data.\n" + (pull.stdout + pull.stderr)[-600:])
+                     "The next run starts from the newer data.\n" + said[-600:])
+        if pull.returncode:
+            run("git", "rebase", "--abort")
+            if attempt == 2:
+                sys.exit("RESULT could not fetch the site branch; nothing pushed\n" + said[-600:])
+            time.sleep(30)
+            continue
+        problems = validate(load())  # the merged file is what gets published
+        if problems:
+            sys.exit("RESULT the merged data is invalid; nothing pushed\n" + "\n".join(problems))
         push = run("git", "push", "origin", "HEAD:site")
         if not push.returncode:
             break
     else:
         sys.exit("RESULT push failed\n" + push.stderr[-800:])
-    require_valid(load())  # the merged file is what gets published
     return f"RESULT pushed {run('git', 'rev-parse', '--short', 'HEAD').stdout.strip()} to site; {what}"
 
 
@@ -504,7 +519,10 @@ def bundle(data, folder=None):
     """Build the site: the page as index.html, the data and the logos. This is the one place that says what gets
     published; GitHub Pages builds it into a folder, and with no folder it is a local preview."""
     require_valid(data)
-    out = pathlib.Path(folder) if folder else ROOT / "preview"
+    out = (pathlib.Path(folder) if folder else ROOT / "preview").resolve()
+    tracked = subprocess.run(["git", "ls-files", "--", str(out)], cwd=ROOT, capture_output=True, text=True).stdout
+    if out == ROOT or out == SITE or SITE in out.parents or ROOT not in out.parents or tracked.strip():
+        sys.exit(f"bundle replaces the whole folder; {out} is not a build folder inside the repository")
     shutil.rmtree(out, ignore_errors=True)
     (out / "logos").mkdir(parents=True)
     shutil.copyfile(ROOT / "template.html", out / "index.html")
