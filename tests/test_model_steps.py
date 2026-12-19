@@ -1,0 +1,124 @@
+"""Bare minimum tests for the model steps. Offline: the provider and the tracker commands are replaced."""
+import io
+import json
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+import urllib.error
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+import model_steps as ms  # noqa: E402
+import tracker  # noqa: E402
+
+
+def reply(text, stop="end_turn", searches=0):
+    return {"content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": text}], "stop_reason": stop,
+            "usage": {"input_tokens": 10, "output_tokens": 5, "server_tool_use": {"web_search_requests": searches}}}
+
+
+def flagged(eid, reason="prices changed (new: $12; gone: $10) (https://w.example/pricing)", group="tools"):
+    return {"id": eid, "group": group, "reasons": [reason], "urls": [], "pages_text": {}, "current": {}}
+
+
+class ModelStepsTests(unittest.TestCase):
+    def setUp(self):
+        ms.calls = 0
+        ms.usage.clear()
+        for patcher in (mock.patch.dict(os.environ, {ms.KEY: "test"}), mock.patch.object(ms, "sleep", lambda s: None)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.sent, self.commands = [], []
+
+    def fake(self, answers, tracker_results=()):
+        """Replace the provider with canned answers and the tracker with canned results."""
+        answers, results = iter(answers), iter(tracker_results)
+
+        def request(path, body=None):
+            self.sent.append(body)
+            return next(answers)
+
+        def tracker_cmd(*args):
+            self.commands.append(args)
+            return next(results, (0, "applied"))
+        for patcher in (mock.patch.object(ms, "request", request), mock.patch.object(ms, "tracker_cmd", tracker_cmd)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_a_bad_patch_is_retried_once_on_the_strong_model(self):
+        self.fake([reply('{"tools": [{"id": "a"}]}')] * 2, [(1, "Data problems:\n  tool a: missing about")] * 2)
+        with self.assertRaises(ms.Failed):
+            ms.helper_patch("Review.", [flagged("a")], lambda p: p)
+        self.assertEqual([b["model"] for b in self.sent], [ms.CHEAP, ms.STRONG])
+        self.assertIn("missing about", self.sent[1]["messages"][0]["content"])
+
+    def test_only_completed_batches_are_marked_reviewed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            review = pathlib.Path(folder) / "review.json"
+            with mock.patch.object(tracker, "REVIEW", review):
+                tracker.save([flagged(x) for x in "abcde"], review)
+                self.fake([reply("{}"), reply("not json"), reply("still not json")])
+                with self.assertRaises(ms.Failed):
+                    ms.review_entries()
+                self.assertEqual(self.commands, [("reviewed", "a", "b", "c", "d")])
+                self.commands.clear()
+                tracker.save([flagged("e")], review)
+                self.fake([reply("no"), reply("no")])
+                with self.assertRaises(ms.Failed):
+                    ms.review_entries()
+                self.assertEqual(self.commands, [])  # never "reviewed" with no ids: that would mark everything
+
+    def test_a_long_summary_is_retried_then_rejected(self):
+        news = (0, json.dumps({"current_summary": "", "changes": [{"text": "Acme added Two"}]}))
+        self.fake([reply(json.dumps({"summary": "x" * 300}))] * 2, [news])
+        with self.assertRaises(ms.Failed):
+            ms.feed_summary()
+        self.assertEqual(len(self.sent), 2)
+        self.fake([reply(json.dumps({"summary": "Acme added Two."}))], [news])
+        ms.feed_summary()
+        self.assertEqual(self.commands[-1][0], "apply")
+
+    def test_helpers_write_only_allowed_entries_and_fields(self):
+        batch = [flagged("a"), {**flagged("p", group="providers"), "uncatalogued_models": [{"id": "p-one"}]}]
+        patch = {"tools": [{"id": "a", "price_short": "$12", "kind": "x"}, {"id": "other", "about": "y"}],
+                 "providers": [{"id": "p", "watch_outs": "z", "name": "renamed"}],
+                 "models": [{"id": "p-one", "price_in": 2, "tier": "fast"}], "changelog": [{"text": "injected"}]}
+        self.assertEqual(ms.review_keep(batch, patch), {"providers": [{"id": "p", "watch_outs": "z"}],
+                                                        "tools": [{"id": "a", "price_short": "$12"}],
+                                                        "models": [{"id": "p-one", "price_in": 2}]})
+        self.assertTrue(ms.CARD_FIELDS <= tracker.FIELDS["models"])  # the helpers' fields stay in the contract
+        for group, fields in ms.REVIEW_FIELDS.items():
+            self.assertTrue(set(fields) <= tracker.FIELDS[group], group)
+
+    def test_fail_fast_and_retry(self):
+        with mock.patch.dict(os.environ, {ms.KEY: ""}):
+            self.assertEqual(ms.main(["", "preflight"]), 2)  # a missing key stops the run at once
+
+        def http(code):
+            return urllib.error.HTTPError("https://x", code, "error", {}, io.BytesIO(b"{}"))
+        with mock.patch("urllib.request.urlopen", side_effect=http(401)):
+            with self.assertRaises(ms.Permanent):
+                ms.request("models/x")
+        with mock.patch("urllib.request.urlopen", side_effect=[http(503), io.BytesIO(b'{"id": "x"}')]):
+            self.assertEqual(ms.request("models/x"), {"id": "x"})
+        step = mock.Mock(side_effect=[ms.Transient("overloaded"), "ok"])
+        self.assertEqual(ms.retried(step), "ok")
+        self.fake([], [(1, "Data problems:\n  schema: the data is version 2, the scripts and page expect 1")])
+        with self.assertRaises(ms.Permanent):
+            ms.apply({"summary": "x"})
+
+    def test_web_search_only_for_entries_that_need_it(self):
+        self.fake([reply("", stop="pause_turn", searches=1), reply("{}"), reply("{}")])
+        ms.review_batch([flagged("a", "not reviewed since 2026-01-01"), flagged("b")])
+        self.assertEqual(self.sent[0]["tools"][0]["max_uses"], 1)
+        self.assertEqual(len(self.sent), 2)  # the paused reply was continued
+        self.assertEqual(self.sent[1]["messages"][-1]["role"], "assistant")
+        ms.review_batch([flagged("c")])
+        self.assertNotIn("tools", self.sent[2])
+        self.assertEqual(ms.usage[ms.CHEAP]["searches"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
