@@ -59,7 +59,6 @@ FIELDS = {  # every field each kind of entry may hold
 REQUIRED = {"models": ["id", "provider", "name", "status", "tier", "best_for", "sources"], "providers": ["id", "name"],
             "tools": ["id", "name", "about", "sources"], "harnesses": []}
 CATALOG_MIN = 100  # the public catalog lists several hundred models; far fewer means its format changed
-CATALOG_FIELDS = ["context_tokens", "max_output_tokens", "price_in", "price_out"]
 
 
 def today():
@@ -272,7 +271,6 @@ def check(data, catalog, date=None):
         data["catalog_cursor_next"] = max(c.get("created", 0) for c in catalog)
     if (data["models"], data.get("changelog")) != (before["models"], before.get("changelog")):
         data["updated"] = date  # the page's date follows real changes only
-    data.pop("checked", None)  # a field older versions wrote and nothing read
     return pending
 
 
