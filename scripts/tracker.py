@@ -56,9 +56,13 @@ FIELDS = {  # every field each kind of entry may hold
     "tools": {"id", "name", "kind", "maker", "maker_id", "about", "runs_short", "paid_service", "price_short", "runs",
               "pricing", "strengths", "watch_outs", "sources", "watch", "watch_name", "also"},
     "harnesses": {"name", "kind", "source", "note"},
+    "changelog": {"date", "kind", "model", "provider", "text"},
+    "summary": {"text", "date", "covers"},
 }
 REQUIRED = {"models": ["id", "provider", "name", "status", "tier", "best_for", "sources"], "providers": ["id", "name"],
-            "tools": ["id", "name", "about", "sources"], "harnesses": []}
+            "tools": ["id", "name", "about", "sources"], "harnesses": [], "changelog": ["date", "kind", "text"],
+            "summary": ["text", "date"]}
+NUMBERS = ("context_tokens", "max_output_tokens", "price_in", "price_out", "price_cached_in")  # the page does sums with these
 CATALOG_MIN = 100  # the public catalog lists several hundred models; far fewer means its format changed
 
 
@@ -82,7 +86,10 @@ def validate(data):
     problems += [f"unknown top-level field {k}" for k in sorted(set(data) - FIELDS["data"])]
     entries = [(g, e.get("id", "?"), e) for g in ("models", "providers", "tools") for e in data.get(g, [])]
     entries += [("harnesses", p.get("id", "?"), h) for p in data["providers"] for h in p.get("harnesses") or []]
-    labels = {"models": "", "providers": "provider ", "tools": "tool ", "harnesses": "a harness of "}
+    entries += [("changelog", e.get("date", "?"), e) for e in data.get("changelog", [])]
+    entries += [("summary", "", data["summary"])] if "summary" in data else []
+    labels = {"models": "", "providers": "provider ", "tools": "tool ", "harnesses": "a harness of ",
+              "changelog": "the change note of ", "summary": "the summary"}
     for group, eid, e in entries:
         problems += [f"{labels[group]}{eid}: missing {k}" for k in REQUIRED[group] if not e.get(k)]
         problems += [f"{labels[group]}{eid}: unknown field {k}" for k in sorted(set(e) - FIELDS[group])]
@@ -99,6 +106,8 @@ def validate(data):
             problems.append(f"{mid}: bad status {m.get('status')}")
         if m.get("tier") not in TIERS:
             problems.append(f"{mid}: bad tier {m.get('tier')}")
+        problems += [f"{mid}: {k} must be a number of at least 0, not {m[k]!r}" for k in NUMBERS
+                     if m.get(k) is not None and (type(m[k]) not in (int, float) or m[k] < 0)]
     for m in data["models"]:  # family links must point at a tracked model, and a model cannot descend from itself
         for field in ("based_on", "replaces", "twin_of"):
             if m.get(field) and (m[field] not in seen or m[field] == m.get("id")):
@@ -122,6 +131,22 @@ def log(data, kind, text, model=None, provider=None, date=None):
     if not any((e["date"], e.get("model"), e["text"]) == (entry["date"], model, text) for e in entries):
         entries.insert(0, entry)
         entries.sort(key=lambda e: e["date"], reverse=True)  # newest first; same-day entries keep their order
+
+
+PRICE_WORDS = {"price_in": "input", "price_out": "output", "price_cached_in": "cached input"}
+
+
+def money(value):
+    """$8, $0.50, $0.025: whole dollars bare, otherwise at least two decimal places."""
+    text = f"{value:.4f}".rstrip("0")
+    return "$" + (text.rstrip(".") if text.endswith(".") else text if len(text.partition(".")[2]) >= 2 else text + "0")
+
+
+def log_price(data, m, field, value, date):
+    """A Feed note for a price change; a first price is not a change."""
+    if field in PRICE_WORDS and all(type(x) in (int, float) for x in (m.get(field), value)) and m[field] != value:
+        log(data, "price", f"{m['name']} {PRICE_WORDS[field]} price changed from {money(m[field])} to "
+            f"{money(value)} per million tokens", m["id"], m["provider"], date)
 
 
 STATUS_WORDS = {"deprecated": "is being retired", "restricted": "is now restricted", "current": "is now generally available",
@@ -162,6 +187,8 @@ def apply_patch(data, patch, date=None, pending=None):
             continue
         if "status" in changed:
             log(data, "status", f"{old['name']} {STATUS_WORDS.get(new['status'], 'is now ' + str(new['status']))}", old["id"], old["provider"], date)
+        for field, value in changed.items():
+            log_price(data, old, field, value, date)
         old.update(changed)
         old["updated"] = date
     for group in ("providers", "tools"):
@@ -197,13 +224,6 @@ def news(data):
                         for e in notes[:max(0, len(notes) - summary.get("covers", 0))]]}
 
 
-PRICE_WORDS = {"price_in": "input", "price_out": "output", "price_cached_in": "cached input"}
-
-
-def money(value):
-    """$8, $0.50, $0.025: whole dollars bare, otherwise at least two decimal places."""
-    text = f"{value:.4f}".rstrip("0")
-    return "$" + (text.rstrip(".") if text.endswith(".") else text if len(text.partition(".")[2]) >= 2 else text + "0")
 
 
 def catalog_row(c):
@@ -246,9 +266,7 @@ def check(data, catalog, date=None):
             if field == "max_output_tokens" and m.get(field):
                 continue  # catalog hosts cap replies differently; keep the provider's own figure
             if value is not None and m.get(field) != value:
-                if field.startswith("price") and m.get(field) is not None:
-                    log(data, "price", f"{m['name']} {PRICE_WORDS[field]} price changed from {money(m[field])} to "
-                        f"{money(value)} per million tokens", m["id"], m["provider"], date)
+                log_price(data, m, field, value, date)
                 m[field] = value
                 m["updated"] = date
     prefixes = {pre: p["id"] for p in data["providers"] for pre in p.get("catalog_prefixes", [])}
@@ -419,8 +437,10 @@ def review(data, state, fetch=fetch_page, date=None):
             if got is None:
                 continue  # unreadable right now is not evidence of change; keep what we had
             if got == "gone":
-                if saved and old != "gone":
+                if isinstance(old, dict):  # it was readable at the last review
                     reasons.append(f"{url} no longer exists")
+                elif old is None:
+                    print(f"warning: {target['id']} watches {url}, which cannot be found", file=sys.stderr)
                 pages[url] = "gone"
                 continue
             pages[url] = fingerprint(got[1], got[0], target["names"])

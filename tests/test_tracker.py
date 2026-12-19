@@ -37,12 +37,19 @@ class TrackerTests(unittest.TestCase):
         data = tracker.apply_patch(copy.deepcopy(BASE), {"schema": 0, "models": [{"id": "acme-one", "best_for_v2": "x"}]})
         self.assertEqual(tracker.validate(data), ["schema: the data is version 0, the scripts and page expect 1",
                                                   "acme-one: unknown field best_for_v2"])
+        data = tracker.apply_patch(copy.deepcopy(BASE), {"models": [{"id": "acme-one", "price_in": "about 2"}],
+                                                         "changelog": [{"text": "x", "kind": "note", "extra": 1}]})
+        self.assertEqual(tracker.validate(data), ["acme-one: price_in must be a number of at least 0, not 'about 2'"])
+        data["models"][0]["price_in"] = 1.0
+        data["changelog"][0]["extra"] = 1  # apply keeps only known keys of a change note; a hand edit may not
+        self.assertEqual(tracker.validate(data), [f"the change note of {data['changelog'][0]['date']}: unknown field extra"])
 
     def test_page_and_data_share_one_contract(self):
         page = (tracker.ROOT / "template.html").read_text()
         self.assertEqual(int(re.search(r"const SCHEMA = (\d+)", page).group(1)), tracker.SCHEMA)
-        groups = {"m": "models", "p": "providers", "t": "tools", "h": "harnesses"}
-        read = {(v, f) for v, f in re.findall(r"\b([mpth])\.([a-z_]+)\b(?![\w(])", page) if f != "dataset"}  # t is also a button
+        groups = {"m": "models", "p": "providers", "t": "tools", "h": "harnesses", "e": "changelog", "DATA.summary": "summary"}
+        read = {(v, f) for v, f in re.findall(r"\b([mpthe]|DATA\.summary)\.([a-z_]+)\b(?![\w(])", page)
+                if f not in ("dataset", "key", "target")}  # t is also a button, and e an event
         self.assertEqual(sorted(f"{v}.{f}" for v, f in read if f not in tracker.FIELDS[groups[v]]), [])
 
     def test_catalog_shape_guard(self):
@@ -63,6 +70,8 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(data["models"][1]["first_seen"], "2026-02-01")
         self.assertEqual(data["models"][0]["status"], "deprecated")
         self.assertEqual([e["kind"] for e in data["changelog"]], ["status", "added"])
+        tracker.apply_patch(data, {"models": [{"id": "acme-one", "price_in": 1.5}]}, date="2026-02-02")  # a review's price
+        self.assertEqual(data["changelog"][0]["text"], "One input price changed from $1 to $1.50 per million tokens")
 
     def test_summary_is_stored_and_news_lists_later_changes(self):
         data = tracker.apply_patch(copy.deepcopy(BASE), {"summary": "Acme shipped One."}, date="2026-01-10")
@@ -168,6 +177,9 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(tracker.review(data, state, lambda url: None, date="2026-01-08")[0], [])  # unreadable is not a change
         self.assertIn("prices changed", tracker.review(data, state, page("$12"), date="2026-01-08")[0][0]["reasons"][0])
         self.assertIn("no longer exists", tracker.review(data, state, lambda url: "gone", date="2026-01-08")[0][0]["reasons"][0])
+        added = {"wrench": {**state["wrench"], "pages": {}}}  # a newly watched address that is missing is not a change
+        with mock.patch("sys.stderr"):
+            self.assertEqual(tracker.review(data, added, lambda url: "gone", date="2026-01-08")[0], [])
         moved = lambda url: ("https://spanner.example/pricing", "<title>Spanner pricing</title><p>Spanner Pro is $10 a month</p>")
         self.assertEqual(len(tracker.review(data, state, moved, date="2026-01-08")[0][0]["reasons"]), 3)  # address, name, title
         self.assertIn("not reviewed since", tracker.review(data, state, page("$10"), date="2026-06-01")[0][0]["reasons"][0])
