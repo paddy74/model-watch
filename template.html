@@ -507,7 +507,7 @@ function renderCompare() {
   [...A.options].forEach(o => o.disabled = o.value === B.value);
   [...B.options].forEach(o => o.disabled = o.value === A.value);
   const b = items.find(x => x.id === B.value);
-  const head = x => `<th>${esc(x.name)}${models ? chip(x.provider) : tools ? "" : ""}</th>`;
+  const head = x => `<th>${esc(x.name)}${models ? chip(x.provider) : ""}</th>`;
   let marked = false;
   $("cmpTable").innerHTML = `<thead><tr><th><span class="sr">Field</span></th>${head(a)}${head(b)}</tr></thead>` + rows.map(([name, get, test]) => {
     const win = test ? test(a, b) : null; marked = marked || !!win;
