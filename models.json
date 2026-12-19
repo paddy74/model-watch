@@ -1890,5 +1890,6 @@
   "text": "Mistral added two models, Mistral 5 Flash and Mistral 5 Nano, both accepting text and image input. Cline's website now says it is joining Replit; the terms are unconfirmed.",
   "date": "2026-12-18",
   "covers": 25
- }
+ },
+ "schema": 1
 }
