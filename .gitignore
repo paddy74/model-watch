@@ -5,4 +5,4 @@ review-state.json
 *patch*.json
 __pycache__/
 preview/
-bundle/
+_site/
