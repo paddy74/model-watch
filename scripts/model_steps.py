@@ -271,6 +271,8 @@ def new_cards():
 
 def site(url):
     """The site an address belongs to: the last two parts of its host name."""
+    if not tracker.plain_address(url):
+        return ""  # never allowed
     host = urllib.parse.urlsplit(str(url)).hostname or ""
     return ".".join(host.split(".")[-2:])
 

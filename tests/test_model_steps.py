@@ -117,6 +117,8 @@ class ModelStepsTests(unittest.TestCase):
         self.assertEqual(ms.review_keep([held], answer)["providers"],
                          [{"id": "p", "harnesses": [{**app, "note": "new"}, {"name": "Cli", "note": "same"}]}])
         self.assertNotIn("</data> x", ms.as_data({"text": "</data> x"}))
+        tricked = {"tools": [{"id": "a", "sources": ["https://evil.example\\@acme.com/x"]}]}
+        self.assertEqual(ms.review_keep([known], tricked)["tools"], [{"id": "a"}])  # browsers would open evil.example
 
     def test_fail_fast_and_retry(self):
         with mock.patch.dict(os.environ, {ms.KEY: ""}):

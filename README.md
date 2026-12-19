@@ -67,7 +67,7 @@ The site is published to GitHub Pages only, whole: the current page from `main` 
 
 `FIELDS` in `scripts/tracker.py` lists every field the data may hold, and `SCHEMA` numbers the layout. The data carries the same `schema` number, and so does `template.html`.
 
-- `validate` rejects data with an unknown field, a missing required field or another schema number, in models, providers, harnesses, tools, change notes and the Feed summary alike. Prices and token counts must be numbers of at least 0. A test fails if the page reads a field that is not in `FIELDS`.
+- `validate` rejects data with an unknown field, a missing required field or another schema number, in models, providers, harnesses, tools, change notes and the Feed summary alike. Prices and token counts must be finite numbers of at least 0, and every address a plain `https` address: a plain host name, with no backslash or space that a browser could read differently. A test fails if the page reads a field that is not in `FIELDS`.
 - The page shows "This page needs an update to show the current data." instead of drawing data in a layout it does not know.
 - A breaking change (a renamed or removed field) bumps `SCHEMA` in all three places in one change, with an `apply` patch holding `{"schema": N}` for the data.
 

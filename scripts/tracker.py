@@ -18,6 +18,7 @@ import copy
 import datetime
 import html as html_lib
 import json
+import math
 import pathlib
 import re
 import shutil
@@ -75,7 +76,7 @@ def load(path=DATA):
 
 
 def save(data, path=DATA):
-    pathlib.Path(path).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    pathlib.Path(path).write_text(json.dumps(data, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def validate(data):
@@ -107,7 +108,7 @@ def validate(data):
         if m.get("tier") not in TIERS:
             problems.append(f"{mid}: bad tier {m.get('tier')}")
         problems += [f"{mid}: {k} must be a number of at least 0, not {m[k]!r}" for k in NUMBERS
-                     if m.get(k) is not None and (type(m[k]) not in (int, float) or m[k] < 0)]
+                     if m.get(k) is not None and (type(m[k]) not in (int, float) or not math.isfinite(m[k]) or m[k] < 0)]
     for m in data["models"]:  # family links must point at a tracked model, and a model cannot descend from itself
         for field in ("based_on", "replaces", "twin_of"):
             if m.get(field) and (m[field] not in seen or m[field] == m.get("id")):
@@ -119,10 +120,19 @@ def validate(data):
             problems.append(f"{m.get('id', '?')}: based_on links form a loop")
     for e in data["providers"] + data.get("tools", []) + data["models"]:  # the page turns these into links
         urls = (e.get("sources") or []) + (e.get("watch") or []) + [h.get("source") for h in e.get("harnesses") or []]
-        problems += [f"{e.get('id', '?')}: address must start with https://: {u}" for u in urls if u and not str(u).startswith("https://")]
+        problems += [f"{e.get('id', '?')}: not a plain https address: {u}" for u in urls if u and not plain_address(u)]
     if len(data.get("summary", {}).get("text", "")) > SUMMARY_LIMIT:
         problems.append(f"summary: longer than {SUMMARY_LIMIT} characters")
     return problems
+
+
+def plain_address(url):
+    """An https address with a plain host name. Browsers read "\\" as "/" where Python does not, so an address
+    like https://evil.example\\@good.example/ would show one site to the checks and open another."""
+    url = str(url)
+    if not url.startswith("https://") or re.search(r"[\\\s]", url):
+        return False
+    return bool(re.fullmatch(r"[a-z0-9.-]+(:\d+)?", urllib.parse.urlsplit(url).netloc.lower()))
 
 
 def log(data, kind, text, model=None, provider=None, date=None):
@@ -180,6 +190,7 @@ def apply_patch(data, patch, date=None, pending=None):
             new.setdefault("first_seen", date)
             new["updated"] = date
             data["models"].append(new)
+            models[new["id"]] = new  # a second card with the same id in this patch is then skipped as taken
             log(data, "added", f"{new.get('name', new['id'])} added", new["id"], new.get("provider"), date)
             continue
         changed = {k: v for k, v in new.items() if old.get(k) != v}

@@ -40,6 +40,11 @@ class TrackerTests(unittest.TestCase):
         data = tracker.apply_patch(copy.deepcopy(BASE), {"models": [{"id": "acme-one", "price_in": "about 2"}],
                                                          "changelog": [{"text": "x", "kind": "note", "extra": 1}]})
         self.assertEqual(tracker.validate(data), ["acme-one: price_in must be a number of at least 0, not 'about 2'"])
+        data["models"][0]["price_in"] = float("nan")  # the page could not load a file holding NaN
+        self.assertEqual(len(tracker.validate(data)), 1)
+        for url in ("https://evil.example\\@good.example/", "https://a@good.example/", "https://good.example/a b"):
+            self.assertFalse(tracker.plain_address(url), url)
+        self.assertTrue(tracker.plain_address("https://good.example/@team/pricing"))
         data["models"][0]["price_in"] = 1.0
         data["changelog"][0]["extra"] = 1  # apply keeps only known keys of a change note; a hand edit may not
         self.assertEqual(tracker.validate(data), [f"the change note of {data['changelog'][0]['date']}: unknown field extra"])
@@ -147,6 +152,11 @@ class TrackerTests(unittest.TestCase):
         with mock.patch("sys.stderr"):  # the id is taken: skipped with a warning, not overwritten
             tracker.apply_patch(data, again, date="2026-02-03", pending=pending)
         self.assertEqual((len(data["models"]), data["models"][1]["tier"]), (2, "fast"))
+        twins = [{**pending[0], "openrouter_id": f"{p}/three"} for p in ("acme", "acme-labs")]
+        with mock.patch("sys.stderr"):
+            tracker.apply_patch(data, {"models": [{"openrouter_id": t["openrouter_id"], "tier": "fast", "best_for": "x",
+                                                   "sources": ["https://example.com"]} for t in twins]}, pending=twins)
+        self.assertEqual([m["id"] for m in data["models"]].count("acme-three"), 1)  # one listing under two prefixes
 
     def test_check_marks_retirement(self):
         data = copy.deepcopy(BASE)
