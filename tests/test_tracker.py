@@ -1,13 +1,14 @@
 """Bare minimum tests. Run from the project root: python3 -m unittest discover tests"""
 import copy
 import pathlib
+import re
 import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import tracker  # noqa: E402
 
-BASE = {"updated": "2026-01-01", "catalog_cursor": 100, "changelog": [],
+BASE = {"schema": tracker.SCHEMA, "updated": "2026-01-01", "catalog_cursor": 100, "changelog": [],
         "providers": [{"id": "acme", "name": "Acme", "catalog_prefixes": ["acme"]}],
         "models": [{"id": "acme-one", "provider": "acme", "name": "One", "status": "current", "tier": "flagship",
                     "best_for": "testing", "sources": ["https://example.com"], "openrouter_id": "acme/one",
@@ -32,6 +33,25 @@ class TrackerTests(unittest.TestCase):
         data = copy.deepcopy(BASE)
         data["models"].append({"id": "acme-one", "provider": "nobody", "status": "x", "tier": "y"})
         self.assertTrue(len(tracker.validate(data)) >= 4)
+        data = tracker.apply_patch(copy.deepcopy(BASE), {"schema": 0, "models": [{"id": "acme-one", "best_for_v2": "x"}]})
+        self.assertEqual(tracker.validate(data), ["schema: the data is version 0, the scripts and page expect 1",
+                                                  "acme-one: unknown field best_for_v2"])
+
+    def test_page_and_data_share_one_contract(self):
+        page = (tracker.ROOT / "template.html").read_text()
+        self.assertEqual(int(re.search(r"const SCHEMA = (\d+)", page).group(1)), tracker.SCHEMA)
+        groups = {"m": "models", "p": "providers", "t": "tools", "h": "harnesses"}
+        read = {(v, f) for v, f in re.findall(r"\b([mpth])\.([a-z_]+)\b(?![\w(])", page) if f != "dataset"}  # t is also a button
+        self.assertEqual(sorted(f"{v}.{f}" for v, f in read if f not in tracker.FIELDS[groups[v]]), [])
+
+    def test_catalog_shape_guard(self):
+        catalog = [entry(f"other/m{i}", 1) for i in range(tracker.CATALOG_MIN)] + [entry("acme/one", 1)]
+        tracker.check_catalog_shape(BASE, catalog)
+        for bad in (None, catalog[:10], [{"id": c["id"]} for c in catalog], catalog[:-1]):
+            data = copy.deepcopy(BASE)
+            data["models"] += [{**data["models"][0], "id": f"acme-{i}", "openrouter_id": f"acme/{i}"} for i in range(3)]
+            with self.assertRaises(ValueError):
+                tracker.check_catalog_shape(data, bad)
 
     def test_apply_adds_and_logs(self):
         data = copy.deepcopy(BASE)

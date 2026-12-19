@@ -41,7 +41,24 @@ CATALOG_URL = "https://openrouter.ai/api/v1/models"
 
 STATUSES = {"current", "preview", "deprecated", "restricted"}
 TIERS = {"flagship", "balanced", "fast", "specialized"}
-MODEL_REQUIRED = ["id", "provider", "name", "status", "tier", "best_for", "sources"]
+# The data contract between models.json and the page. A breaking change to the data layout bumps SCHEMA here,
+# in template.html and in the data (through an apply patch) in the same change; the tests check all three.
+SCHEMA = 1
+FIELDS = {  # every field each kind of entry may hold
+    "data": {"schema", "updated", "catalog_cursor", "catalog_cursor_next", "providers", "models", "changelog", "tools", "summary"},
+    "models": {"id", "provider", "name", "status", "tier", "best_for", "sources", "api_id", "openrouter_id", "released",
+               "notes", "context_tokens", "max_output_tokens", "price_in", "price_out", "price_cached_in", "modalities",
+               "reasoning", "open_weights", "access", "first_seen", "updated", "line", "twin_of", "twin_note", "based_on",
+               "relation", "replaces", "based_on_name", "retires", "catalog_missing"},
+    "providers": {"id", "name", "primary", "catalog_prefixes", "summary", "strengths", "watch_outs", "harnesses", "about",
+                  "family", "based_in", "founded", "app", "coding_tool", "watch", "watch_name"},
+    "tools": {"id", "name", "kind", "maker", "maker_id", "about", "runs_short", "paid_service", "price_short", "runs",
+              "pricing", "strengths", "watch_outs", "sources", "watch", "watch_name", "also"},
+    "harnesses": {"name", "kind", "source", "note"},
+}
+REQUIRED = {"models": ["id", "provider", "name", "status", "tier", "best_for", "sources"], "providers": ["id", "name"],
+            "tools": ["id", "name", "about", "sources"], "harnesses": []}
+CATALOG_MIN = 100  # the public catalog lists several hundred models; far fewer means its format changed
 CATALOG_FIELDS = ["context_tokens", "max_output_tokens", "price_in", "price_out"]
 
 
@@ -60,13 +77,19 @@ def save(data, path=DATA):
 def validate(data):
     """Return a list of problems; an empty list means the data is good."""
     problems = []
+    if data.get("schema") != SCHEMA:
+        problems.append(f"schema: the data is version {data.get('schema')}, the scripts and page expect {SCHEMA}")
+    problems += [f"unknown top-level field {k}" for k in sorted(set(data) - FIELDS["data"])]
+    entries = [(g, e.get("id", "?"), e) for g in ("models", "providers", "tools") for e in data.get(g, [])]
+    entries += [("harnesses", p.get("id", "?"), h) for p in data["providers"] for h in p.get("harnesses") or []]
+    labels = {"models": "", "providers": "provider ", "tools": "tool ", "harnesses": "a harness of "}
+    for group, eid, e in entries:
+        problems += [f"{labels[group]}{eid}: missing {k}" for k in REQUIRED[group] if not e.get(k)]
+        problems += [f"{labels[group]}{eid}: unknown field {k}" for k in sorted(set(e) - FIELDS[group])]
     providers = {p["id"] for p in data["providers"]}
     seen = set()
     for m in data["models"]:
         mid = m.get("id", "?")
-        for field in MODEL_REQUIRED:
-            if not m.get(field):
-                problems.append(f"{mid}: missing {field}")
         if mid in seen:
             problems.append(f"{mid}: duplicate id")
         seen.add(mid)
@@ -85,13 +108,6 @@ def validate(data):
             parent, hops = next((x.get("based_on") for x in data["models"] if x.get("id") == parent), None), hops + 1
         if hops > len(seen):
             problems.append(f"{m.get('id', '?')}: based_on links form a loop")
-    for p in data["providers"]:
-        if not p.get("id") or not p.get("name"):
-            problems.append(f"provider {p.get('id', '?')}: missing id or name")
-    for t in data.get("tools", []):
-        for field in ("id", "name", "about", "sources"):
-            if not t.get(field):
-                problems.append(f"tool {t.get('id', '?')}: missing {field}")
     for e in data["providers"] + data.get("tools", []) + data["models"]:  # the page turns these into links
         urls = (e.get("sources") or []) + (e.get("watch") or []) + [h.get("source") for h in e.get("harnesses") or []]
         problems += [f"{e.get('id', '?')}: address must start with https://: {u}" for u in urls if u and not str(u).startswith("https://")]
@@ -155,6 +171,8 @@ def apply_patch(data, patch, date=None, pending=None):
     for entry in patch.get("changelog", []):
         log(data, entry.get("kind", "note"), entry["text"], entry.get("model"), entry.get("provider"),
             entry.get("date", date))
+    if "schema" in patch:  # a data migration: see SCHEMA
+        data["schema"] = patch["schema"]
     text = (patch.get("summary") or "").strip()
     if text:  # the short written summary at the top of the Feed, and how many change notes it covers
         same = text == data.get("summary", {}).get("text")
@@ -258,10 +276,25 @@ def check(data, catalog, date=None):
     return pending
 
 
+def check_catalog_shape(data, catalog):
+    """Stop before saving anything if the catalog no longer looks the way this script reads it."""
+    if not isinstance(catalog, list) or len(catalog) < CATALOG_MIN:
+        raise ValueError(f"the catalog lists {len(catalog) if isinstance(catalog, list) else 'no'} models; expected at least {CATALOG_MIN}")
+    unreadable = sum(1 for c in catalog if not isinstance(c, dict) or not c.get("id") or not isinstance(c.get("pricing"), dict))
+    if unreadable > len(catalog) // 10:
+        raise ValueError(f"{unreadable} catalog rows have no id or pricing; its format may have changed")
+    listed = {c.get("id") for c in catalog if isinstance(c, dict)}
+    watched = [m["openrouter_id"] for m in data["models"]
+               if m.get("openrouter_id") and m.get("status") != "deprecated" and not m.get("catalog_missing")]
+    gone = [cid for cid in watched if cid not in listed]
+    if len(gone) > max(2, len(watched) // 4):
+        raise ValueError(f"{len(gone)} of {len(watched)} tracked models vanished from the catalog at once: {', '.join(gone[:5])}")
+
+
 def fetch_catalog():
     with urllib.request.urlopen(urllib.request.Request(CATALOG_URL, headers={"User-Agent": "model-tracker"}),
                                 timeout=30) as response:
-        return json.load(response)["data"]
+        return json.load(response).get("data")
 
 
 MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
@@ -492,7 +525,12 @@ def main(argv):
     command = argv[1] if len(argv) > 1 else ""
     data = load()
     if command == "weekly":
-        pending = check(data, fetch_catalog())
+        try:
+            catalog = fetch_catalog()
+            check_catalog_shape(data, catalog)
+            pending = check(data, catalog)
+        except ValueError as error:  # nothing has been saved yet
+            sys.exit(f"Catalog problem, nothing updated: {error}")
         save(data)
         PENDING.unlink(missing_ok=True)
         if pending:
