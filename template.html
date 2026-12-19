@@ -286,7 +286,7 @@ function rich(text) {
 }
 const provider = id => DATA.providers.find(p => p.id === id) || {id, name: id};
 const model = id => DATA.models.find(m => m.id === id);
-const tokens = n => n == null ? "Not published" : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 > 5e4 ? 2 : 0).replace(/\.?0+$/, "") + "M" : Math.round(n / 1e3) + "K";
+const tokens = n => n == null ? "Not published" : n >= 1e6 ? +(n / 1e6).toFixed(n % 1e6 > 5e4 ? 2 : 0) + "M" : Math.round(n / 1e3) + "K";
 const money = n => n == null ? null : "$" + (+n).toFixed(3).replace(/0$/, "").replace(/\.00$/, "");  // $8, $0.50, $0.025
 const price = m => m.price_in == null ? (m.open_weights ? "Open weights" : "Not published") : `${money(m.price_in)} in, ${money(m.price_out)} out`;
 
