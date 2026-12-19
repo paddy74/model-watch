@@ -2,7 +2,12 @@
 # steps that need a model (scripts/model_steps.py), then tests, commit and push to the site branch.
 # It never pushes to main. It stops before pushing anything on a setup or data contract problem.
 #
-# Needs the MODEL_API_KEY repository secret. Runs by hand only for now.
+# Signs in to the model provider with a key or by federation (no stored key). To switch, set the repository
+# variable MODEL_AUTH to "key" or "federation":
+#   key:         the MODEL_API_KEY repository secret
+#   federation:  the repository variables MODEL_FEDERATION_RULE_ID and MODEL_ORGANIZATION_ID, and optionally
+#                MODEL_SERVICE_ACCOUNT_ID and MODEL_WORKSPACE_ID
+# Runs by hand only for now.
 name: Update data
 
 on:
@@ -11,6 +16,7 @@ on:
 permissions:
   contents: write   # pushes the data to the site branch; main is never touched
   actions: write    # asks the Pages workflow to republish
+  id-token: write   # lets the model steps sign in by federation, with no stored key
 
 concurrency:
   group: update-data
@@ -30,10 +36,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      # Fail fast: the tests (which include the page and data contract), the data, and the key and models.
-      - name: Check the code, the data and the model key
+      # Fail fast: the tests (which include the page and data contract), the data, the sign-in and the models.
+      - name: Check the code, the data and the model sign-in
         env:
+          MODEL_AUTH: ${{ vars.MODEL_AUTH }}
           MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          MODEL_FEDERATION_RULE_ID: ${{ vars.MODEL_FEDERATION_RULE_ID }}
+          MODEL_ORGANIZATION_ID: ${{ vars.MODEL_ORGANIZATION_ID }}
+          MODEL_SERVICE_ACCOUNT_ID: ${{ vars.MODEL_SERVICE_ACCOUNT_ID }}
+          MODEL_WORKSPACE_ID: ${{ vars.MODEL_WORKSPACE_ID }}
         run: |
           python3 -m unittest discover tests
           python3 scripts/tracker.py validate
@@ -47,8 +58,13 @@ jobs:
         id: model
         if: steps.work.outputs.work == 'yes'
         continue-on-error: true
-        env:
+        env:  # the same sign-in settings as the first check
+          MODEL_AUTH: ${{ vars.MODEL_AUTH }}
           MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          MODEL_FEDERATION_RULE_ID: ${{ vars.MODEL_FEDERATION_RULE_ID }}
+          MODEL_ORGANIZATION_ID: ${{ vars.MODEL_ORGANIZATION_ID }}
+          MODEL_SERVICE_ACCOUNT_ID: ${{ vars.MODEL_SERVICE_ACCOUNT_ID }}
+          MODEL_WORKSPACE_ID: ${{ vars.MODEL_WORKSPACE_ID }}
         run: |
           code=0
           python3 scripts/model_steps.py run || code=$?
