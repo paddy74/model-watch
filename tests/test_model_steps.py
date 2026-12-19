@@ -28,7 +28,10 @@ class ModelStepsTests(unittest.TestCase):
         ms.calls = 0
         ms.usage.clear()
         ms.token.update(value=None, expires=0.0)
-        for patcher in (mock.patch.dict(os.environ, {ms.KEY: "test"}), mock.patch.object(ms, "sleep", lambda s: None)):
+        # Drop any real sign-in settings (the workflow sets them), so the tests never reach the provider.
+        offline = {k: v for k, v in os.environ.items() if not k.startswith(("MODEL_", "ACTIONS_ID_TOKEN_"))}
+        for patcher in (mock.patch.dict(os.environ, {**offline, ms.KEY: "test"}, clear=True),
+                        mock.patch.object(ms, "sleep", lambda s: None)):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.sent, self.commands = [], []
