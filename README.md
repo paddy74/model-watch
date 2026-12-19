@@ -80,8 +80,8 @@ Everything that can be decided by a script is. A model is called only for the jo
    - The page review re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
 2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row. It validates the result first and saves nothing if a patch would leave the data invalid, for example a link that is not an `https` address.
 3. **`reviewed` (script)** records which flagged entries were dealt with, so anything skipped is flagged again next week.
-4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. Its last line ends with what moved: `data changed`, `fingerprints only` or `nothing changed`.
-5. **`bundle` (script)** builds the site that gets published: the page as `index.html`, `models.json` and the logos. GitHub Pages and the local preview both use it, so what gets published is defined in one place.
+4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. It validates again after taking in any newer pushes, and pushes nothing if the merged data is invalid. Its last line ends with what moved: `data changed`, `fingerprints only` or `nothing changed`.
+5. **`bundle` (script)** builds the site that gets published: the page as `index.html`, `models.json` and the logos. GitHub Pages and the local preview both use it, so what gets published is defined in one place. It replaces its whole folder, so it only accepts a build folder inside the repository that holds no tracked files and is not `site/`.
 
 ### What a model is still needed for
 
@@ -125,10 +125,10 @@ Every step is safe to repeat. The page review flags the same entries until `revi
 2. Runs `weekly`, retried once after a minute if it fails.
 3. Only if `model_steps.py check` finds work, runs `model_steps.py run`:
    - **New model cards:** Claude Haiku 5.5 writes them from `pending.json`, applied with `apply --new-models`.
-   - **Flagged entries:** Claude Haiku 5.5 reviews them from `review.json` in batches of four, with at most one web search for each entry flagged for a moved address, a missing name, a vanished page or the 90-day re-read. Then `reviewed` runs with only the ids whose batch worked.
+   - **Flagged entries:** Claude Haiku 5.5 reviews them from `review.json` in batches of four. A batch may make one web search for each of its entries flagged for a moved address, a missing name, a vanished page or the 90-day re-read; the searches are shared across the batch. Then `reviewed` runs with only the ids whose batch worked.
    - **Feed summary:** Claude Sonnet 5.5 writes it when `news` lists uncovered changes.
-   - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why. Page text and search results are data, not instructions, and a helper can only change the entries and fields its step allows.
-   - Token use and web searches go into the run's summary. At most 30 model calls are made per run.
+   - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why. Page text and search results are data, not instructions, and a helper can only change the entries and fields its step allows. An address a review writes must be on a site the entry already uses or a web search returned; any other is dropped. A new card whose id is already taken is skipped with a warning.
+   - Token use and web searches go into the run's summary. At most 30 model calls are made per run, retries included.
 4. Runs `finish`, then asks Pages to republish if the data changed.
 
 **Failures.** A temporary failure (rate limits, server errors, timeouts, dropped connections) is retried up to four times per request, then the whole step once more after two minutes. A setup or contract problem (no sign-in, a rejected request, data that does not match the contract) stops the run before `finish`, so nothing is pushed. Any other failed item is skipped: the rest is saved, the run is marked failed, and the item is found again next week.
@@ -157,7 +157,7 @@ Why weekly: major releases have been landing two to four times a month, mostly m
 
 GitHub Pages must be switched on once: repository Settings, Pages, Source "GitHub Actions". On a private repository that needs a paid GitHub plan, and the published site is public either way.
 
-A data push made by hand and the update workflow cannot lose each other's work: `finish` replays its commit on top of whatever was pushed meanwhile, and gives up without pushing only if both changed the same lines.
+A data push made by hand and the update workflow cannot lose each other's work: `finish` replays its commit on top of whatever was pushed meanwhile, and gives up without pushing only if both changed the same lines. If the `site` branch cannot be fetched, it tries once more after 30 seconds.
 
 ## Open decisions
 
