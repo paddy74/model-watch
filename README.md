@@ -27,7 +27,7 @@ The update workflow only ever pushes to `site`, so `main` can stay protected.
 | `scripts/tracker.py` | main | Commands: `weekly`, `apply`, `reviewed`, `news`, `finish`, `bundle`, `validate`. Also holds the data contract (`FIELDS`, `SCHEMA`) |
 | `scripts/model_steps.py` | main | The steps that need a model: new model cards, flagged entries, the Feed summary. Holds the prompts and everything that names the model provider |
 | `logos/` | main | One square logo per provider, named after the provider's `id` (`openai.svg`). The files are lettered placeholders; replace a file to change a logo |
-| `tests/` | main | Twenty-three offline tests on sample data; one more validates the real data when `site/` is present |
+| `tests/` | main | Twenty-four offline tests on sample data; one more validates the real data when `site/` is present |
 | `AGENTS.md` | main | Rules for coding agents |
 | `site/models.json` | site | The single source of truth: providers, access routes, models, change log |
 | `site/fingerprints.json` | site | What each watched page looked like at its last review. Script state; the page never loads it |
@@ -67,7 +67,7 @@ The site is published to GitHub Pages only, whole: the current page from `main` 
 
 `FIELDS` in `scripts/tracker.py` lists every field the data may hold, and `SCHEMA` numbers the layout. The data carries the same `schema` number, and so does `template.html`.
 
-- `validate` rejects data with an unknown field, a missing required field or another schema number. A test fails if the page reads a field that is not in `FIELDS`.
+- `validate` rejects data with an unknown field, a missing required field or another schema number, in models, providers, harnesses, tools, change notes and the Feed summary alike. Prices and token counts must be numbers of at least 0. A test fails if the page reads a field that is not in `FIELDS`.
 - The page shows "This page needs an update to show the current data." instead of drawing data in a layout it does not know.
 - A breaking change (a renamed or removed field) bumps `SCHEMA` in all three places in one change, with an `apply` patch holding `{"schema": N}` for the data.
 
@@ -77,7 +77,7 @@ Everything that can be decided by a script is. A model is called only for the jo
 
 1. **`weekly` (script).** Does two things and prints one line, for example `{"pending_models": 0, "entries_to_review": 1, "review_ids": ["zed"]}`.
    - The catalog sync downloads the public OpenRouter catalog, updates prices and context sizes, writes a feed line when a price moves, marks a model as retiring when the catalog gives it an expiration date, and lists newly appeared models in `pending.json`.
-   - The page review re-reads the official pages listed under `watch` for the four main providers and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
+   - The page review re-reads the official pages listed under `watch` for the main providers, any other provider that lists pages to watch, and every tool, and compares each with its saved fingerprint: the address it lands on, its title (dates ignored), whether the product name is still there, and the set of dollar amounts on it. An entry goes into `review.json` only if one of those changed, a page vanished, or it has not been reviewed for 90 days. The file carries the reasons and the relevant text of each page (price and plan lines, changed prices first), so the helper that reads it needs no web access. A page that cannot be read right now is not treated as a change.
 2. **`apply` (script)** merges patches, stamps dates, and writes feed lines. For a new model it fills name, release date, prices, context size, inputs and reasoning levels from the catalog row. It validates the result first and saves nothing if a patch would leave the data invalid, for example a link that is not an `https` address.
 3. **`reviewed` (script)** records which flagged entries were dealt with, so anything skipped is flagged again next week.
 4. **`finish` (script)** runs the tests, validates, and commits and pushes the `site` branch if something changed. It validates again after taking in any newer pushes, and pushes nothing if the merged data is invalid. Its last line ends with what moved: `data changed`, `fingerprints only` or `nothing changed`.
@@ -127,11 +127,11 @@ Every step is safe to repeat. The page review flags the same entries until `revi
    - **New model cards:** Claude Haiku 5.5 writes them from `pending.json`, applied with `apply --new-models`.
    - **Flagged entries:** Claude Haiku 5.5 reviews them from `review.json` in batches of four. A batch may make one web search for each of its entries flagged for a moved address, a missing name, a vanished page or the 90-day re-read; the searches are shared across the batch. Then `reviewed` runs with only the ids whose batch worked.
    - **Feed summary:** Claude Sonnet 5.5 writes it when `news` lists uncovered changes.
-   - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why. Page text and search results are data, not instructions, and a helper can only change the entries and fields its step allows. An address a review writes must be on a site the entry already uses or a web search returned; any other is dropped. A new card whose id is already taken is skipped with a warning.
+   - A patch that `apply` rejects is tried once more on Claude Sonnet 5.5, which is told why. Page text and search results are data, not instructions, and a helper can only change the entries and fields its step allows. An address a review writes must be on a site the entry already uses or a web search returned; any other is dropped. A field set to null is left as it is, and changed harnesses are merged into the provider's list by name. A price a review changes gets a Feed note, as a catalog price change does. A card for a model that is not in `pending.json` (a mistyped id) counts as a rejected patch; a new card whose id is already taken is skipped with a warning.
    - Token use and web searches go into the run's summary. At most 30 model calls are made per run, retries included.
-4. Runs `finish`, then asks Pages to republish if the data changed.
+4. Runs `finish`, then asks Pages to republish if the data changed. The push token is given to the `site` checkout only in this step, so the earlier steps, which read web pages and model answers, never hold it.
 
-**Failures.** A temporary failure (rate limits, server errors, timeouts, dropped connections) is retried up to four times per request, then the whole step once more after two minutes. A setup or contract problem (no sign-in, a rejected request, data that does not match the contract) stops the run before `finish`, so nothing is pushed. Any other failed item is skipped: the rest is saved, the run is marked failed, and the item is found again next week.
+**Failures.** A temporary failure (rate limits, server errors, timeouts, dropped connections) is retried up to four times per request, then the whole step once more after two minutes. A setup problem (no sign-in, a request the provider rejects) stops the run before `finish`, so nothing is pushed; a contract problem has already stopped it at the first check. Any other failed item, including one left over when the call limit is reached, is skipped: the rest is saved, the run is marked failed, and the item is found again next week.
 
 **Signing in.** The repository variable `MODEL_AUTH` picks the method; unset, a stored key is used if there is one, otherwise federation.
 
