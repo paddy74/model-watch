@@ -128,6 +128,10 @@ class ModelStepsTests(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", side_effect=http(401)):
             with self.assertRaises(ms.Permanent):
                 ms.request("models/x")
+        with mock.patch("urllib.request.urlopen", side_effect=http(400)):
+            with self.assertRaises(ms.Failed):  # one refused model request skips that item only
+                ms.request("messages", {})
+        ms.calls = 0
         with mock.patch("urllib.request.urlopen", side_effect=[http(503), io.BytesIO(b'{"id": "x"}')]):
             self.assertEqual(ms.request("models/x"), {"id": "x"})
         with mock.patch("urllib.request.urlopen", side_effect=[http(529), io.BytesIO(b'{}')]):

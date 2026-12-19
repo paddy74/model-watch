@@ -97,6 +97,8 @@ def http(url, body=None, headers=None, label=None, billed=False):
         except urllib.error.HTTPError as error:
             with error:
                 problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}"
+            if billed and error.code in (400, 413):  # this request was refused, not the sign-in: skip the item
+                raise Failed(f"{label}: {problem}") from None
             if error.code not in RETRY_CODES:
                 raise Permanent(f"{label}: {problem}") from None
             after = error.headers.get("retry-after", "") if error.headers else ""
@@ -216,6 +218,9 @@ def apply(patch, *flags):
         path.unlink(missing_ok=True)
     if code:  # the data itself passed validation before the run, so this is the answer's fault
         raise Failed(out)
+    for line in out.splitlines():
+        if line.startswith("skipped"):  # a card left out of an otherwise good patch
+            print(f"::warning::{line}", flush=True)
 
 
 def helper_patch(instruction, data, keep, flags=(), tools=None):

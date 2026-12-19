@@ -131,7 +131,7 @@ Every step is safe to repeat. The page review flags the same entries until `revi
    - Token use and web searches go into the run's summary. At most 30 model calls are made per run, retries included.
 4. Runs `finish`, then asks Pages to republish if the data changed. The push token is given to the `site` checkout only in this step, so the earlier steps, which read web pages and model answers, never hold it.
 
-**Failures.** A temporary failure (rate limits, server errors, timeouts, dropped connections) is retried up to four times per request, then the whole step once more after two minutes. A setup problem (no sign-in, a request the provider rejects) stops the run before `finish`, so nothing is pushed; a contract problem has already stopped it at the first check. Any other failed item, including one left over when the call limit is reached, is skipped: the rest is saved, the run is marked failed, and the item is found again next week.
+**Failures.** A temporary failure (rate limits, server errors, timeouts, dropped connections) is retried up to four times per request, then the whole step once more after two minutes. A setup problem (no sign-in, no access to a model) stops the run before `finish`, so nothing is pushed; a contract problem has already stopped it at the first check. Any other failed item, including a model request the provider refuses and one left over when the call limit is reached, is skipped: the rest is saved, the run is marked failed, and the item is found again next week.
 
 **Signing in.** The repository variable `MODEL_AUTH` picks the method; unset, a stored key is used if there is one, otherwise federation.
 
