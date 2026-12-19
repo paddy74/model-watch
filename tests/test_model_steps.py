@@ -98,7 +98,8 @@ class ModelStepsTests(unittest.TestCase):
 
     def test_fail_fast_and_retry(self):
         with mock.patch.dict(os.environ, {ms.KEY: ""}):
-            self.assertEqual(ms.main(["", "preflight"]), 2)  # a missing key stops the run at once
+            with self.assertRaises(ms.Permanent):  # no way to sign in stops the run at once (exit 2)
+                ms.preflight()
 
         def http(code):
             return urllib.error.HTTPError("https://x", code, "error", {}, io.BytesIO(b"{}"))

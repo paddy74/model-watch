@@ -90,7 +90,8 @@ def http(url, body=None, headers=None, label=None):
             with urllib.request.urlopen(req, timeout=120) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}"
+            with error:
+                problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}"
             if error.code not in RETRY_CODES:
                 raise Permanent(f"{label}: {problem}") from None
             after = error.headers.get("retry-after", "") if error.headers else ""
