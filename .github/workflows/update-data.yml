@@ -33,12 +33,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # No push token is stored until the finish step, so the steps that read web pages and run the model never hold one.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           ref: site
           path: site
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
@@ -76,14 +80,18 @@ jobs:
           python3 scripts/model_steps.py run || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit $code
-      - name: Stop before pushing if the model steps hit a setup or contract problem
+      - name: Stop before pushing if the model steps hit a setup problem
         if: steps.model.outputs.code == '2'
         run: |
-          echo "::error::The model steps stopped on a setup or contract problem; nothing was pushed."
+          echo "::error::The model steps stopped on a setup problem; nothing was pushed."
           exit 1
       - name: Test, commit and push the site branch if anything changed
         id: finish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          git -C site config http.https://github.com/.extraheader \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           python3 scripts/tracker.py finish "github-actions[bot]" "41898282+github-actions[bot]@users.noreply.github.com" | tee result.txt
           # finish ends its RESULT line with "data changed" when models.json was pushed
           grep -q "data changed" result.txt && echo "publish=yes" >> "$GITHUB_OUTPUT" || true
